@@ -45,7 +45,7 @@
     "better-auth": "^1.7.32",
     "blurhash": "^2.0.5",
     "clsx": "^2.1.1",
-    "date-fns": "^4.1.0",
+    "date-fns": "^4.4.0",
     "drizzle-orm": "^0.45.2",
     "jszip": "^3.10.1",
     "kysely": "^0.28.17",
