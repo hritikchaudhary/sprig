@@ -1,0 +1,40 @@
+# dependencies
+/node_modules
+
+# next
+/.next/
+/out/
+
+# build
+/build
+
+# data + secrets
+/data
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+
+# local agent / tooling settings
+.claude/
+
+# misc
+.DS_Store
+*.pem
+*.tsbuildinfo
+next-env.d.ts
+
+# debug
+npm-debug.log*
+.pnpm-debug.log*
+
+# editor
+.vscode
+.idea
+
+/test-results/
+/playwright-report/

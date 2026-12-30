@@ -1,0 +1,1 @@
+ALTER TABLE "settings" ADD COLUMN "notify_photo" boolean DEFAULT true;

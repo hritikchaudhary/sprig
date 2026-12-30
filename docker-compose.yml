@@ -1,0 +1,67 @@
+services:
+  db:
+    # postgres:17-alpine keeps the classic /var/lib/postgresql/data volume layout
+    # (postgres:18 moved the mount point, which breaks this compose's volume).
+    image: postgres:17-alpine
+    container_name: ${SPRIG_DB_CONTAINER:-plants_db}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-plants}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-plants}
+      POSTGRES_DB: ${POSTGRES_DB:-plants}
+    volumes:
+      - plants_db:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-plants} -d ${POSTGRES_DB:-plants}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  plants:
+    container_name: ${SPRIG_CONTAINER:-plants}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_APP_ORIGIN: ${NEXT_PUBLIC_APP_ORIGIN:-http://localhost:3010}
+        NEXT_PUBLIC_SOURCE_URL: ${NEXT_PUBLIC_SOURCE_URL:-}
+    image: ${SPRIG_IMAGE:-plants:latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${SPRIG_BIND:-127.0.0.1}:${SPRIG_PORT:-3010}:3000"
+    env_file:
+      - ${SPRIG_ENV_FILE:-.env}
+    environment:
+      TZ: ${TZ:-UTC}
+      DATA_DIR: /data
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      # Talks to the bundled `db` service by default; override in .env to use an
+      # external/managed Postgres (e.g. Supabase/Neon) — the only change needed.
+      DATABASE_URL: ${DATABASE_URL:-postgres://plants:plants@db:5432/plants}
+    volumes:
+      - plants_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  # external: true → these hold live, irreplaceable data (uploaded plant images
+  # and the Postgres database). Marking them external means `docker compose
+  # down -v` will NOT delete them — compose never removes externally-managed
+  # volumes. The fresh setup script names and creates both volumes. Keep
+  # legacy names for installations that already use plants_data and plants_db.
+  plants_data:
+    external: true
+    name: ${SPRIG_DATA_VOLUME:-plants_data}
+  plants_db:
+    external: true
+    name: ${SPRIG_DB_VOLUME:-plants_db}

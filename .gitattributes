@@ -1,0 +1,3 @@
+# Ship the documentation images with source archives.
+docs/screenshots/*.jpg binary
+app/fonts/*.woff2 binary

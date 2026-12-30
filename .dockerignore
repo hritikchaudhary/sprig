@@ -1,0 +1,25 @@
+node_modules
+.next
+data
+.git
+.env
+.env.*
+*.log
+.DS_Store
+.vscode
+.idea
+# Source-only material should not invalidate the production build.
+.github
+*.md
+!THIRD_PARTY_NOTICES.md
+docs
+e2e
+test
+scripts
+vitest.config.ts
+playwright.config.ts
+*.tsbuildinfo
+next-env.d.ts
+
+playwright-report
+test-results

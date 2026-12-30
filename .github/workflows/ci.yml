@@ -1,0 +1,51 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: sprig
+          POSTGRES_PASSWORD: disposable
+          POSTGRES_DB: sprig_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U sprig -d sprig_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      TEST_DATABASE_URL: postgres://sprig:disposable@127.0.0.1:5432/sprig_test
+      DATABASE_URL: postgres://sprig:disposable@127.0.0.1:5432/sprig_browser
+      NEXT_PUBLIC_APP_ORIGIN: http://127.0.0.1:3409
+      AUTH_MODE: single
+      BETTER_AUTH_SECRET: ''
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - run: |
+          echo "APP_ENCRYPTION_KEY=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+          echo "PLANTS_SHARED_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "DATA_DIR=$(mktemp -d)" >> "$GITHUB_ENV"
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE DATABASE sprig_browser'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run db:migrate
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:browser
+      - run: npm run test:compose

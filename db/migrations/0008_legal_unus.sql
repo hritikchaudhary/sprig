@@ -1,0 +1,1 @@
+ALTER TABLE "settings" ADD COLUMN "pet_safety" boolean DEFAULT true;

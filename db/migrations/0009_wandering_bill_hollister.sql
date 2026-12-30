@@ -1,0 +1,1 @@
+ALTER TABLE "plants" ADD COLUMN "placement" text DEFAULT 'indoor';

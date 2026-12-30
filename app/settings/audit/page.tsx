@@ -1,0 +1,49 @@
+import { desc, eq } from "drizzle-orm";
+import { requireUserId } from "@/lib/tenant";
+import { unscopedDb as db } from "@/lib/db";
+import { auditLog } from "@/db/schema";
+import { SettingsShell } from "@/components/settings/SettingsShell";
+import { Card } from "@/components/ui/Card";
+import { Chip } from "@/components/ui/Chip";
+import { format } from "date-fns";
+
+export const metadata = { title: "AI activity" };
+
+export default async function AuditPage() {
+  const rows = await db
+    .select()
+    .from(auditLog)
+    .where(eq(auditLog.userId, await requireUserId()))
+    .orderBy(desc(auditLog.createdAt))
+    .limit(100);
+  return (
+    <SettingsShell title="Audit log">
+      <Card>
+        <ul className="divide-y divide-(--color-border)">
+          {rows.map((r) => (
+            <li key={r.id} className="p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[14px] font-medium">{r.callSite}</p>
+                <Chip tone={r.success ? "leaf" : "warn"}>{r.success ? "ok" : "fail"}</Chip>
+              </div>
+              <p className="mt-1 text-[12px] text-(--color-ink-muted)">
+                {r.provider} · {r.model}
+                {r.latencyMs ? ` · ${r.latencyMs}ms` : ""}
+                {r.promptTokens ? ` · ${r.promptTokens}/${r.completionTokens ?? 0} tok` : ""}
+              </p>
+              {r.errorMessage && (
+                <p className="mt-1 text-[12px] text-(--color-warn-500)">Provider request failed</p>
+              )}
+              <p className="mt-1 text-[11px] text-(--color-ink-subtle)">
+                {format(new Date(r.createdAt), "yyyy-MM-dd HH:mm:ss")}
+              </p>
+            </li>
+          ))}
+          {rows.length === 0 && (
+            <li className="p-6 text-center text-[13px] text-(--color-ink-muted)">No AI calls yet.</li>
+          )}
+        </ul>
+      </Card>
+    </SettingsShell>
+  );
+}

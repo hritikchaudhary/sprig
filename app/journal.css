@@ -1,0 +1,2959 @@
+/* Shared journal layout. Functional controls use the existing primitives
+   so their error, busy, focus and keyboard behavior stays consistent. */
+:where(.check, .choice, .fold, .week button, .day, .toggle) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+:where(.icon, .link, .check, .pill, .btn, .day, .plantcard, .mini, .plantref, .week button, .nav a, .choice) {
+  user-select: none;
+  transition:
+    background-color var(--state-duration),
+    border-color var(--state-duration),
+    color var(--state-duration),
+    transform var(--press-duration) var(--ease),
+    box-shadow var(--state-duration);
+}
+:where(.icon, .link, .check, .pill, .btn):active:not(:disabled) {
+  transform: scale(0.966);
+}
+:where(.icon, .link, .check, .btn, .pill, .choice):disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.sprig-mark {
+  filter: var(--mark-filter, none);
+}
+.photo {
+  filter: var(--photo-filter, none);
+}
+.photo img {
+  transition: transform 0.45s var(--ease);
+}
+.photo > div {
+  width: 100%;
+  height: 100%;
+}
+.art img {
+  filter: var(--art-filter, none);
+}
+:where(.fieldsearch input, .field input, .field select, .field textarea) {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  background-color: var(--panel);
+}
+.sprig-footer {
+  color: var(--mute);
+  margin-top: 52px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  font-size: var(--small);
+  padding: 12px 0;
+}
+.sprig-footer > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  font-weight: bold;
+  color: var(--leaf);
+}
+.journal-main {
+  min-width: 0;
+  outline: none;
+}
+.dashboard > div,
+.calendargrid > div,
+.record,
+.rack a,
+.task .min,
+.option .grow {
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}
+.i {
+  vertical-align: middle;
+  flex-shrink: 0;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.row,
+.between,
+.icon,
+.btn,
+.link,
+.brand,
+.nav,
+.tools,
+.pill,
+.task,
+.plantref,
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.between {
+  justify-content: space-between;
+}
+.wrap {
+  flex-wrap: wrap;
+}
+.icon {
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--mute);
+  flex-shrink: 0;
+}
+.icon.active,
+.pill.active {
+  background: var(--tint);
+  color: var(--pine);
+}
+.btn {
+  border-radius: 99px;
+  min-height: 44px;
+  padding: 0 18px;
+  gap: 8px;
+  justify-content: center;
+  background: var(--pine);
+  color: var(--paper);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.btn.sub,
+.check {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.link {
+  color: var(--leaf);
+  font-weight: 700;
+  font-size: var(--small);
+  gap: 6px;
+  min-height: 40px;
+  white-space: nowrap;
+}
+.muted,
+.meta {
+  color: var(--mute);
+}
+.meta {
+  font-size: var(--small);
+  gap: 6px;
+  line-height: 1.4;
+}
+.small,
+small {
+  font-size: var(--small);
+}
+.tiny {
+  font-size: var(--tiny);
+}
+.bold {
+  font-weight: 700;
+}
+.min {
+  min-width: 0;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.ellipsis {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.title {
+  font-size: 1.092rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.28;
+}
+.split {
+  height: 1px;
+  background: var(--line);
+  border: 0;
+  margin: 0;
+}
+.pill {
+  min-height: 41px;
+  border-radius: 100px;
+  border: 1px solid var(--line);
+  padding: 0 17px;
+  font-size: var(--small);
+  font-weight: 700;
+  white-space: nowrap;
+  gap: 6px;
+}
+.pill.active {
+  border-color: var(--tint);
+}
+.danger {
+  color: var(--due);
+}
+.btn.danger {
+  background: #a13c28;
+  color: #fff;
+}
+#top {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  padding-top: env(safe-area-inset-top);
+}
+.shell,
+.journal-main {
+  max-width: calc(var(--max) + 2 * var(--pad));
+  padding: 0 var(--pad);
+  margin: 0 auto;
+}
+.shell {
+  display: flex;
+  justify-content: space-between;
+  gap: 32px;
+  align-items: center;
+  min-height: 80px;
+}
+.brand {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 2rem;
+  letter-spacing: -0.065em;
+  color: var(--pine);
+  gap: 7px;
+}
+.brand img {
+  width: 32px;
+  height: 36px;
+}
+.nav {
+  gap: 5px;
+}
+.nav a {
+  min-height: 43px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  padding: 0 17px;
+  font-size: 0.94rem;
+  border-radius: 24px;
+  letter-spacing: -0.014em;
+  color: var(--mute);
+}
+.nav a[aria-current] {
+  background: var(--tint);
+  color: var(--pine);
+}
+.tools {
+  gap: 4px;
+}
+.tools .btn {
+  margin-left: 14px;
+}
+.tools .icon {
+  color: var(--ink);
+}
+.journal-main {
+  padding-bottom: 80px;
+}
+#bottom,
+.mobile {
+  display: none;
+}
+.welcome {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 246px;
+  padding: 16px 0;
+}
+.welcome .intro {
+  flex: auto;
+  padding: 15px 0;
+}
+.date {
+  font-weight: 700;
+  color: var(--mute);
+  font-size: 0.965rem;
+  letter-spacing: -0.01em;
+  margin-bottom: 13px;
+}
+.date svg {
+  color: #b77720;
+}
+.welcome h1 {
+  font-size: clamp(2.45rem, 4.45vw, 3.875rem);
+  letter-spacing: -0.056em;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+.welcome p,
+.headline p {
+  font-size: 1.105rem;
+  color: var(--mute);
+  margin-top: 12px;
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+}
+.art {
+  width: 39%;
+  flex: none;
+  height: 226px;
+  position: relative;
+  pointer-events: none;
+}
+.art img {
+  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: var(--art-blend, multiply);
+}
+.dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1.83fr) minmax(335px, 1fr);
+  gap: clamp(34px, 5vw, 74px);
+  align-items: start;
+}
+.dashheading {
+  min-height: 52px;
+  padding-top: 1px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.progress {
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--small);
+  gap: 9px;
+  white-space: nowrap;
+}
+.progress svg {
+  width: 24px;
+  height: 24px;
+  transform: rotate(-90deg);
+}
+.progress .arc {
+  stroke: var(--leaf);
+  transition: stroke-dashoffset 0.38s var(--ease);
+}
+.task {
+  gap: 14px;
+  position: relative;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+  min-height: 100px;
+}
+.plantref {
+  gap: 16px;
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+}
+.photo {
+  width: 70px;
+  height: 70px;
+  border-radius: 16px;
+  overflow: hidden;
+  position: relative;
+  background-color: var(--soft);
+  isolation: isolate;
+  flex: none;
+}
+.photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 1px #1829050d;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.photo.blank {
+  display: grid;
+  place-items: center;
+  color: var(--leaf);
+  background: var(--tint);
+}
+.plantref .meta {
+  margin-top: 5px;
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.task .actiontype {
+  display: flex;
+  align-items: center;
+  width: 21%;
+}
+.kind {
+  color: var(--leaf);
+  background: var(--tint);
+  border-radius: 80px;
+  padding: 6px 12px;
+  font-size: var(--small);
+  font-weight: 700;
+  line-height: 1.32;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.water,
+.mist {
+  background: var(--water);
+  color: var(--blue);
+}
+.rotate,
+.repot {
+  background: var(--gold);
+  color: var(--amber);
+}
+.prune,
+.custom {
+  background: var(--purple);
+  color: var(--mauve);
+}
+.commit {
+  gap: 4px;
+  margin-right: -8px;
+}
+.check {
+  height: 40px;
+  min-width: 96px;
+  padding: 0 15px;
+  border-radius: 60px;
+  gap: 6px;
+  color: var(--pine);
+  font-size: var(--small);
+  font-weight: 700;
+}
+.fold {
+  font-size: 0.94rem;
+  color: var(--mute);
+  min-height: 54px;
+  gap: 7px;
+  justify-content: flex-start;
+}
+.fold[aria-expanded="true"] .i:last-child {
+  transform: rotate(180deg);
+}
+.fold .i {
+  transition: transform 0.16s;
+}
+.down {
+  color: var(--leaf);
+}
+.upcoming {
+  padding: 24px 26px 13px;
+  border-radius: var(--radius);
+  background: var(--soft);
+  min-width: 0;
+}
+.upcoming h2 {
+  font-size: 1.67rem;
+}
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin: 13px -5px 23px;
+}
+.week button {
+  border-radius: 24px;
+  min-height: 75px;
+  padding: 8px 0;
+  flex-direction: column;
+  line-height: 1.15;
+  gap: 6px;
+  transition: background-color 0.17s ease;
+}
+.week button small {
+  font-size: var(--tiny);
+  color: var(--mute);
+}
+.week button strong {
+  font-size: 1rem;
+}
+.week button[aria-pressed="true"] {
+  background: var(--pine);
+  color: var(--paper);
+}
+.week button[aria-pressed="true"] small {
+  color: inherit;
+}
+.week button i,
+.dot {
+  width: 5px;
+  height: 5px;
+  background: var(--leaf);
+  border-radius: 50%;
+  display: block;
+}
+.week button[aria-pressed="true"] i {
+  background: currentColor;
+}
+.week .vacant i {
+  visibility: hidden;
+}
+.avtitle {
+  font-size: var(--small);
+  color: var(--mute);
+  font-weight: 700;
+  margin: 18px 0 4px;
+}
+.mini {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  text-align: left;
+}
+.mini .photo {
+  width: 47px;
+  height: 47px;
+  border-radius: 12px;
+}
+.mini .title {
+  font-size: 1rem;
+}
+.mini .meta {
+  margin-top: 2px;
+}
+.upcoming .mini + .mini {
+  border-top: 1px solid var(--line);
+}
+.mini .act {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--small);
+  color: var(--leaf);
+  font-weight: 700;
+}
+.feature {
+  margin-top: 38px;
+}
+.feature .rack {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+}
+.feature .photo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.4;
+}
+.feature .title {
+  display: block;
+  margin-top: 10px;
+  font-size: 1rem;
+}
+.empty {
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--mute);
+}
+.empty .i {
+  color: var(--leaf);
+}
+.empty h3 {
+  font-size: 1.55rem;
+  color: var(--ink);
+  margin: 10px 0;
+}
+.empty p {
+  max-width: 34ch;
+  margin: 0 auto 16px;
+}
+.empty .btn,
+.empty .link {
+  width: max-content;
+  margin: auto;
+}
+
+/* Browse and organize */
+.headline {
+  padding: 52px 0 32px;
+}
+.headline h1 {
+  letter-spacing: -0.055em;
+}
+.fieldsearch {
+  display: flex;
+  align-items: center;
+  position: relative;
+  width: min(385px, 100%);
+  min-width: 0;
+}
+.fieldsearch .i {
+  position: absolute;
+  left: 15px;
+  color: var(--mute);
+}
+.fieldsearch input {
+  padding: 11px 18px 11px 44px;
+  border-radius: 30px;
+  height: 46px;
+}
+.switchview {
+  display: flex;
+  border-radius: 30px;
+  background: var(--hover);
+  padding: 3px;
+}
+.switchview .icon {
+  width: 38px;
+  height: 38px;
+}
+.switchview [aria-current] {
+  background: var(--panel);
+  color: var(--pine);
+  box-shadow: 0 1px 4px #12201014;
+}
+.chiprail {
+  display: flex;
+  gap: 8px;
+  overflow: auto;
+  align-items: center;
+  margin: 12px -3px 18px;
+  padding: 8px 3px;
+  scrollbar-width: none;
+}
+.chiprail .link {
+  margin-left: auto;
+  padding: 0 7px;
+}
+.chiprail .link + .link {
+  margin-left: 0;
+}
+.garden.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 34px 22px;
+}
+.plantcard {
+  display: block;
+  position: relative;
+  min-width: 0;
+}
+.garden.grid .photo,
+.album .photo,
+.portrait .photo,
+.bigpic .photo {
+  display: grid;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: var(--radius);
+}
+.garden.grid .cardtext {
+  padding: 13px 2px 0;
+}
+.cardtext .title {
+  font-family: var(--body);
+  font-size: 1.115rem;
+}
+.cardtext .meta {
+  margin-top: 3px;
+}
+.nextcare {
+  color: var(--mute);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--small);
+  font-weight: 700;
+}
+.garden.grid .nextcare {
+  position: absolute;
+  top: 13px;
+  left: 13px;
+  max-width: calc(100% - 26px);
+  padding: 6px 11px;
+  border-radius: 25px;
+  background: var(--panel);
+  box-shadow: 0 2px 8px #16251212;
+  color: var(--pine);
+  font-size: var(--tiny);
+}
+.garden.grid .nextcare.now {
+  background: var(--pine);
+  color: var(--paper);
+}
+.garden.list .plantcard {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.garden.list .cardtext {
+  min-width: 0;
+  flex: 1;
+}
+.garden.list .nextcare {
+  max-width: 38%;
+  text-align: right;
+}
+.garden.list .nextcare.now {
+  color: var(--due);
+}
+.crumb {
+  padding: 30px 0;
+}
+.crumb .row {
+  gap: 24px;
+}
+.plantpage {
+  display: grid;
+  grid-template-columns: minmax(0, 0.89fr) minmax(0, 1.12fr);
+  gap: clamp(32px, 5.5vw, 80px);
+  align-items: start;
+}
+.portrait {
+  position: sticky;
+  top: 108px;
+}
+.portrait-frame {
+  display: block;
+  width: 100%;
+  border-radius: 28px;
+}
+.portrait .photo {
+  border-radius: 28px;
+}
+.record {
+  padding-top: 6px;
+}
+.record h1 {
+  font-size: clamp(2.4rem, 4vw, 3.4rem);
+  overflow-wrap: anywhere;
+  text-align: left;
+  text-wrap: pretty;
+}
+.latin {
+  font-style: italic;
+  color: var(--mute);
+  font-size: 1.16rem;
+  font-family: var(--display);
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+.location {
+  font-size: 0.94rem;
+  margin: 17px 0;
+  color: var(--mute);
+  flex-wrap: wrap;
+}
+.subnav {
+  display: flex;
+  gap: clamp(16px, 2.1vw, 33px);
+  margin: 20px 0 8px;
+  overflow: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--line);
+  color: var(--mute);
+  font-size: 0.94rem;
+  font-weight: 700;
+}
+.subnav button {
+  min-width: 44px;
+  padding: 14px 0 12px;
+  flex: none;
+  border-bottom: 3px solid transparent;
+  outline-offset: -3px;
+}
+.subnav button[data-state="active"] {
+  border-color: var(--pine);
+  color: var(--pine);
+}
+.subheading {
+  margin: 18px 0 5px;
+  min-height: 40px;
+}
+.taskicon {
+  height: 45px;
+  width: 45px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.taskicon:not(.water, .rotate, .mist, .repot, .prune, .custom) {
+  background: var(--tint);
+  color: var(--leaf);
+}
+.singletask {
+  min-height: 78px;
+  padding: 11px 0;
+}
+.singletask .title,
+.schedule .title,
+.option .title {
+  font-size: 1.015rem;
+  overflow-wrap: anywhere;
+}
+.info,
+.log,
+.schedule,
+.note,
+.option {
+  border-bottom: 1px solid var(--line);
+  padding: 15px 0;
+}
+.info span:last-child {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.gap {
+  margin-top: 22px;
+}
+.schedule,
+.option {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  text-align: left;
+  width: 100%;
+  white-space: normal;
+}
+.schedule .meta,
+.option .meta {
+  margin-top: 4px;
+}
+.note {
+  align-items: flex-start;
+}
+.entry,
+.wish h3,
+.option .meta {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.album {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 10px 0;
+}
+.album button {
+  position: relative;
+}
+.album .empty {
+  grid-column: 1/-1;
+}
+.album .album-cover {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  bottom: 8px;
+  font-size: var(--tiny);
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: var(--panel);
+}
+.wishgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.wish {
+  background: var(--soft);
+  padding: 22px;
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+}
+.wish .link {
+  align-self: start;
+}
+.calendargrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.47fr) minmax(355px, 1fr);
+  gap: clamp(32px, 5vw, 74px);
+}
+.monthpanel {
+  border-radius: 26px;
+  background: var(--soft);
+  padding: 22px 26px 28px;
+  align-self: start;
+}
+.monthpanel h2 {
+  font-size: 1.65rem;
+}
+.paging {
+  gap: 2px;
+}
+.paging .pill {
+  background: var(--panel);
+  margin-right: 6px;
+}
+.month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin: 16px 0 22px;
+  text-align: center;
+}
+.month small {
+  padding: 10px 0;
+  font-size: var(--small);
+  color: var(--mute);
+}
+.day {
+  position: relative;
+  aspect-ratio: 1.15;
+  flex-flow: column;
+  justify-content: center;
+  gap: 3px;
+  border-radius: 16px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  min-height: 44px;
+}
+.day.other {
+  font-weight: 400;
+  color: var(--mute);
+}
+.day[aria-current="date"] {
+  box-shadow: inset 0 0 0 1.5px var(--pine);
+}
+.day[aria-pressed="true"] {
+  background: var(--pine);
+  color: var(--paper);
+}
+.marks {
+  display: flex;
+  gap: 3px;
+  min-height: 9px;
+  align-items: center;
+}
+.dot {
+  background: var(--leaf);
+}
+.dot.water {
+  background: var(--blue);
+}
+.dot.rotate {
+  background: var(--amber);
+}
+.day[aria-pressed="true"] .dot {
+  background: currentColor;
+}
+.agenda {
+  padding-top: 8px;
+}
+.agenda h2 {
+  margin: 5px 0 22px;
+}
+.agenda .photo {
+  width: 51px;
+  height: 51px;
+  border-radius: 12px;
+}
+.agenda .plantref {
+  gap: 11px;
+}
+.agenda .title {
+  font-size: 1rem;
+}
+.agenda .task {
+  gap: 4px;
+}
+.agenda .commit .check {
+  min-width: 42px;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+}
+.agenda .check span,
+.m-kind,
+.agenda .task .actiontype {
+  display: none;
+}
+.agenda .m-kind {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 1px;
+  font-size: var(--small);
+  color: var(--leaf);
+  font-weight: 700;
+}
+.agenda .plantref .meta {
+  display: none;
+}
+.settingsgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(38px, 7vw, 88px);
+}
+.settingsgrid section {
+  margin: 0;
+  min-width: 0;
+}
+.settingsgrid h2 {
+  font-size: 1.4rem;
+  letter-spacing: -0.026em;
+  margin-bottom: 16px;
+}
+.toggle {
+  width: 48px;
+  height: 28px;
+  border-radius: 30px;
+  background: var(--mute);
+  position: relative;
+}
+.toggle:before {
+  content: "";
+  position: absolute;
+  inset: -9px -1px;
+}
+.toggle span {
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  background: var(--paper);
+  transform: translateX(-10px);
+  transition: transform 0.18s var(--ease);
+}
+.toggle[aria-checked="true"] {
+  background: var(--pine);
+}
+.toggle[aria-checked="true"] span {
+  transform: translateX(10px);
+}
+.rest {
+  padding: 18px 0 32px;
+}
+.upcoming .between .link {
+  min-height: 22px;
+}
+.upcoming .icon {
+  margin-right: -9px;
+}
+#top a[aria-current].icon {
+  color: var(--pine);
+  background: var(--tint);
+}
+@media (hover: hover) {
+  .icon:hover,
+  .nav a:hover,
+  .pill:not(.active):hover,
+  .week button:not([aria-pressed="true"]):hover,
+  .day:not([aria-pressed="true"]):hover,
+  .choice:hover {
+    background: var(--hover);
+    color: var(--pine);
+  }
+  .week button:not([aria-pressed="true"]):hover,
+  .day:not([aria-pressed="true"]):hover {
+    background: var(--panel);
+  }
+  .btn:not(.sub):hover {
+    box-shadow: 0 3px 9px #1e452921;
+    filter: brightness(1.1);
+  }
+  .btn.sub:hover,
+  .check:hover {
+    background: var(--tint);
+    border-color: var(--tint);
+    color: var(--pine);
+  }
+  .link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .mini:hover .title,
+  .plantref:hover .title,
+  .schedule:hover .title {
+    color: var(--leaf);
+  }
+  .plantcard:hover .photo > *,
+  .rack a:hover .photo > *,
+  .mini:hover .photo > *,
+  .plantref:hover .photo > *,
+  .portrait-frame:hover .photo > * {
+    transform: scale(1.035);
+  }
+}
+
+/* Dialogs and focus */
+.foot {
+  margin-top: 24px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.foot .btn {
+  flex: 1;
+}
+.choice {
+  min-height: 60px;
+  display: flex;
+  gap: 14px;
+  width: 100%;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 12px 2px;
+  font-size: 0.965rem;
+  text-align: left;
+}
+.choice.task-skip {
+  padding-block: 6px;
+}
+.choice.task-skip > .meta {
+  flex-shrink: 0;
+}
+.choice.task-skip .meta {
+  display: block;
+}
+.choice.check-line {
+  justify-content: flex-start;
+  cursor: pointer;
+  gap: 12px;
+  min-height: 48px;
+  border: 0;
+  margin-top: 9px;
+  padding: 0;
+}
+.choice input {
+  height: 20px;
+  width: 20px;
+  accent-color: var(--pine);
+}
+.taskcontext {
+  margin: 2px 0 17px;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.taskcontext .photo {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+}
+.field {
+  display: grid;
+  gap: 7px;
+  margin: 13px 0 0;
+  font-size: var(--small);
+  font-weight: 700;
+  min-width: 0;
+}
+.field:first-child {
+  margin-top: 3px;
+}
+.field input,
+.field select,
+.field textarea {
+  font-weight: 400;
+  font-size: 1rem;
+  min-width: 0;
+}
+.field small {
+  font-weight: 400;
+}
+.pair {
+  display: grid;
+  gap: 13px;
+  grid-template-columns: minmax(0, 1.25fr) 1fr;
+}
+.pair .field {
+  margin-top: 10px;
+}
+.formerror:not(:empty) {
+  margin-top: 10px;
+}
+.uploadblock {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  margin-bottom: 18px;
+  font-size: 0.975rem;
+}
+.pick {
+  cursor: pointer;
+  min-height: 32px;
+}
+.pick:focus-within {
+  outline: 2px solid var(--leaf);
+}
+.finder {
+  width: min(530px, 93%);
+}
+.finder .fieldsearch {
+  width: 100%;
+  margin: 0 0 8px;
+}
+#found {
+  height: min(340px, 54vh);
+  overflow-y: auto;
+  padding: 4px;
+  scrollbar-width: thin;
+}
+#found a {
+  outline-offset: -1px;
+}
+#found a + a {
+  border-top: 1px solid var(--line);
+}
+.prompts {
+  margin: 10px 0 16px;
+}
+.prompts .pill {
+  padding: 0 12px;
+}
+.bubble {
+  padding: 12px 16px;
+  border-radius: 20px 20px 20px 4px;
+  background: var(--hover);
+  max-width: 90%;
+  width: fit-content;
+  overflow-wrap: anywhere;
+}
+.bubble.user {
+  background: var(--pine);
+  color: var(--paper);
+  margin-left: auto;
+  border-radius: 20px 20px 4px 20px;
+}
+.bubble + .bubble {
+  margin-top: 12px;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+.activity-list:not([hidden]),
+.tabpane {
+  animation: fade 0.16s ease-out;
+}
+/* Responsive reflow */
+@media (max-width: 1100px) {
+  :root {
+    --pad: 4.25vw;
+  }
+  .nav a {
+    padding: 0 13px;
+    gap: 7px;
+  }
+  .shell {
+    gap: 18px;
+  }
+  .dashboard {
+    gap: 30px;
+    grid-template-columns: minmax(0, 1.75fr) minmax(316px, 1fr);
+  }
+  .upcoming {
+    padding: 20px 19px 12px;
+  }
+  .week {
+    gap: 0;
+  }
+  .task {
+    gap: 8px;
+  }
+  .task .actiontype {
+    width: 23%;
+  }
+  .photo {
+    height: 60px;
+    width: 60px;
+    border-radius: 13px;
+  }
+  .plantref {
+    gap: 12px;
+  }
+  .task .kind {
+    padding: 6px 9px;
+  }
+  .welcome {
+    min-height: 212px;
+  }
+  .art {
+    height: 196px;
+  }
+  .garden.grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .calendargrid {
+    gap: 26px;
+  }
+  .plantpage {
+    grid-template-columns: minmax(0, 0.77fr) minmax(0, 1.1fr);
+    gap: 30px;
+  }
+  .record .subnav {
+    gap: 18px;
+  }
+  .agenda .m-kind {
+    display: flex;
+  }
+}
+@media (max-width: 945px) {
+  .shell .nav a {
+    padding: 0 10px;
+    font-size: 0.9rem;
+    gap: 6px;
+  }
+  .nav {
+    gap: 0;
+  }
+  .shell {
+    gap: 8px;
+  }
+  .tools .btn {
+    margin-left: 3px;
+  }
+  .tools {
+    gap: 0;
+  }
+  .brand {
+    font-size: 1.8rem;
+  }
+  .brand img {
+    width: 29px;
+  }
+  .dashboard {
+    grid-template-columns: minmax(0, 1fr) 295px;
+    gap: 24px;
+  }
+  .check {
+    min-width: 44px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .check span {
+    display: none;
+  }
+  .commit {
+    gap: 0;
+  }
+  .task .actiontype {
+    display: none;
+  }
+  .m-kind {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 700;
+    color: var(--leaf);
+    font-size: var(--small);
+    margin-top: 2px;
+  }
+  .m-kind::first-letter {
+    text-transform: uppercase;
+  }
+  .task .meta {
+    margin: 2px 0;
+  }
+  .task .title {
+    font-size: 1.02rem;
+  }
+  .task .sep {
+    display: none;
+  }
+  .task .meta .danger {
+    flex-basis: 100%;
+  }
+  .monthpanel {
+    padding: 17px;
+  }
+  .calendargrid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(253px, 1fr);
+  }
+  .month {
+    gap: 2px;
+  }
+  .paging .pill {
+    padding: 0 11px;
+    min-height: 36px;
+  }
+  .paging .icon {
+    width: 36px;
+  }
+  .monthpanel h2 {
+    font-size: 1.38rem;
+  }
+  .day {
+    border-radius: 14px;
+  }
+  .wishgrid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .record .subnav {
+    gap: 16px;
+    font-size: 0.875rem;
+  }
+  .headline {
+    padding: 40px 0 26px;
+  }
+}
+@media (max-width: 850px) {
+  .shell .nav,
+  .desktop {
+    display: none;
+  }
+  .mobile {
+    display: flex;
+  }
+  .shell {
+    min-height: 68px;
+  }
+  .tools .btn {
+    margin-left: 10px;
+  }
+  .journal-main {
+    padding-bottom: calc(112px + env(safe-area-inset-bottom));
+  }
+  #bottom {
+    display: flex;
+    justify-content: space-around;
+    z-index: 10;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 4px 5px calc(4px + env(safe-area-inset-bottom));
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+  }
+  #bottom a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 55px;
+    color: var(--mute);
+    font-size: 0.8rem;
+    font-weight: 700;
+    width: 22%;
+  }
+  #bottom a[aria-current] {
+    color: var(--pine);
+  }
+  #bottom a svg {
+    height: 24px;
+    width: 24px;
+  }
+  #bottom a[aria-current] svg {
+    stroke-width: 2.25;
+    fill: var(--tint);
+  }
+  html {
+    scroll-padding-bottom: 138px;
+    scroll-padding-top: 76px;
+  }
+  .plantpage {
+    grid-template-columns: minmax(0, 0.65fr) minmax(0, 1fr);
+    gap: 22px;
+  }
+  .upcoming {
+    padding: 14px 16px;
+  }
+  .mini .act {
+    font-size: var(--tiny);
+  }
+  .week button {
+    min-height: 65px;
+  }
+  .task .meta {
+    font-size: var(--tiny);
+  }
+  .week {
+    margin-bottom: 18px;
+  }
+}
+@media (max-width: 735px) {
+  :root {
+    --pad: 5.3vw;
+  }
+  .dashboard,
+  .calendargrid,
+  .settingsgrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .settingsgrid {
+    gap: 40px;
+  }
+  .welcome {
+    min-height: 170px;
+    padding: 10px 0 13px;
+  }
+  .art {
+    width: 36%;
+    height: 150px;
+  }
+  .welcome h1 {
+    font-size: clamp(1.95rem, 5.4vw, 2.5rem);
+  }
+  .date {
+    margin-bottom: 10px;
+    font-size: var(--small);
+    gap: 7px;
+  }
+  .welcome p,
+  .headline p {
+    font-size: 1rem;
+  }
+  .garden.grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 23px 14px;
+  }
+  h2 {
+    font-size: 1.55rem;
+  }
+  .upcoming {
+    padding: 16px 22px;
+  }
+  .dashheading {
+    min-height: 45px;
+    padding-bottom: 12px;
+  }
+  .week {
+    gap: 6px;
+  }
+  .week button {
+    border-radius: 30px;
+    max-width: 52px;
+  }
+  .task {
+    min-height: 88px;
+    gap: 10px;
+    padding: 12px 0;
+  }
+  .task .meta {
+    margin-top: 3px;
+    font-size: var(--small);
+    gap: 4px;
+    row-gap: 1px;
+  }
+  .task .meta .danger {
+    flex-basis: auto;
+  }
+  .task .sep {
+    display: block;
+  }
+  .task .actiontype {
+    display: flex;
+    width: 25%;
+  }
+  .m-kind {
+    display: none;
+  }
+  .task .title {
+    font-size: 1.06rem;
+  }
+  .task .photo {
+    width: 63px;
+    height: 63px;
+  }
+  .feature {
+    margin-top: 30px;
+  }
+  .feature .rack {
+    grid-template-columns: repeat(5, 135px);
+    overflow: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    gap: 12px;
+    margin: 10px calc(-1 * var(--pad)) 0;
+    padding: 0 var(--pad) 4px;
+    scroll-padding-inline: var(--pad);
+  }
+  .rack a {
+    scroll-snap-align: start;
+  }
+  .feature .photo {
+    aspect-ratio: 1;
+  }
+  .plantpage {
+    display: block;
+  }
+  .portrait {
+    position: relative;
+    top: auto;
+  }
+  .portrait-frame {
+    overflow: hidden;
+    border-radius: 22px;
+    aspect-ratio: 1.6;
+    display: flex;
+  }
+  .portrait .photo {
+    border-radius: 0;
+  }
+  .record {
+    padding-top: 22px;
+  }
+  .record h1 {
+    font-size: 2.18rem;
+  }
+  .record .subnav {
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .crumb {
+    padding: 14px 0;
+  }
+  .headline {
+    padding: 26px 0 24px;
+  }
+  .headline h1 {
+    font-size: 2.38rem;
+  }
+  .filterrow {
+    gap: 8px;
+  }
+  .controls {
+    gap: 8px;
+  }
+  .switchview {
+    padding: 2px;
+  }
+  .switchview .icon {
+    width: 36px;
+  }
+  .chiprail {
+    margin: 6px calc(-1 * var(--pad)) 10px;
+    padding: 8px var(--pad);
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--pad);
+  }
+  .chiprail .pill {
+    scroll-snap-align: start;
+  }
+  .monthpanel {
+    padding: 16px 18px;
+  }
+  .monthpanel h2 {
+    font-size: 1.6rem;
+  }
+  .month {
+    margin: 8px 0 13px;
+    gap: 4px;
+  }
+  .day {
+    aspect-ratio: auto;
+    min-height: 53px;
+  }
+  .agenda .commit .check {
+    min-width: 44px;
+    height: 44px;
+  }
+  .agenda .m-kind {
+    display: none;
+  }
+  .agenda .task .actiontype {
+    display: flex;
+  }
+  .agenda .task .plantref .meta {
+    display: flex;
+  }
+  .agenda .task {
+    gap: 9px;
+  }
+  .settingsgrid h2 {
+    margin-bottom: 6px;
+  }
+}
+@media (max-width: 560px) {
+  :root {
+    --radius: 19px;
+  }
+  html {
+    scrollbar-gutter: auto;
+  }
+  .brand {
+    font-size: 1.75rem;
+    gap: 5px;
+  }
+  .brand img {
+    height: 32px;
+    width: 27px;
+  }
+  .tools .btn,
+  .headline .btn {
+    min-height: 41px;
+    font-size: 0.875rem;
+    padding: 0 14px;
+    gap: 5px;
+  }
+  .shell {
+    min-height: 63px;
+  }
+  .tools .btn {
+    margin-left: 4px;
+  }
+  .welcome {
+    padding: 22px 0 28px;
+    position: relative;
+    min-height: 170px;
+  }
+  .art {
+    height: auto;
+    width: 43%;
+    position: absolute;
+    right: 0;
+    bottom: 33px;
+  }
+  .art img {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+  }
+  .intro {
+    position: relative;
+    z-index: 1;
+  }
+  .welcome .intro {
+    padding: 0;
+  }
+  .welcome h1 {
+    font-size: clamp(1.87rem, 6.6vw, 2.1rem);
+    line-height: 1.08;
+    max-width: 60%;
+  }
+  .welcome h1 em {
+    display: block;
+  }
+  .welcome p {
+    font-size: 0.94rem;
+    margin-top: 10px;
+    max-width: 58%;
+    line-height: 1.4;
+  }
+  .date {
+    font-size: 0.86rem;
+    line-height: 20px;
+  }
+  .date .i {
+    width: 19px;
+    height: 19px;
+  }
+  .dashheading h2 {
+    font-size: 1.53rem;
+  }
+  .progress {
+    gap: 5px;
+    font-size: 0.82rem;
+  }
+  .progress svg {
+    width: 21px;
+    height: 21px;
+  }
+  .task .actiontype,
+  .agenda .task .actiontype {
+    display: none;
+  }
+  .plantref {
+    gap: 12px;
+  }
+  .task .photo {
+    width: 62px;
+    height: 62px;
+  }
+  .task .title {
+    font-size: 1rem;
+  }
+  .task {
+    gap: 4px;
+  }
+  .task .meta {
+    font-size: var(--tiny);
+    margin-top: 1px;
+    line-height: 1.25;
+  }
+  .task .meta:has(.danger) span:first-child,
+  .task .meta:has(.danger) .sep {
+    display: none;
+  }
+  .task .meta:has(.danger) .danger {
+    display: block;
+  }
+  .task .m-kind,
+  .agenda .task .m-kind {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    font-size: var(--small);
+  }
+  .task .m-kind svg {
+    width: 15px;
+  }
+  .task .m-kind:has(.i) {
+    line-height: 1.35;
+    margin-top: 3px;
+  }
+  .commit {
+    margin-right: -11px;
+  }
+  .check {
+    background: var(--tint);
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .check .i {
+    width: 21px;
+    height: 21px;
+  }
+  .dashboard {
+    gap: 13px;
+  }
+  .upcoming {
+    padding: 13px 19px 12px;
+  }
+  .week {
+    gap: 2px;
+  }
+  .week button {
+    min-height: 66px;
+  }
+  .week button small {
+    font-size: 0.78rem;
+  }
+  .mini .act {
+    font-size: 0.85rem;
+  }
+  .room {
+    font-size: var(--tiny);
+  }
+  .chiprail .pill {
+    padding: 0 14px;
+  }
+  .chiprail .link {
+    padding-left: 8px;
+  }
+  .controls > .pill {
+    width: 42px;
+    height: 42px;
+    font-size: 0;
+    gap: 0;
+  }
+  .controls > .pill:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--pine);
+  }
+  .garden.grid .nextcare {
+    left: 8px;
+    top: 8px;
+    padding: 5px 8px;
+    font-size: 0.77rem;
+    max-width: calc(100% - 16px);
+    gap: 3px;
+  }
+  .garden.grid .nextcare .i {
+    width: 14px;
+  }
+  .garden.grid .cardtext {
+    padding: 9px 0 0;
+  }
+  .garden.grid .title {
+    font-size: 0.995rem;
+  }
+  .garden.grid .meta {
+    font-size: var(--tiny);
+    margin: 2px 0 0;
+  }
+  .garden.list .plantcard {
+    gap: 11px;
+  }
+  .garden.list .photo {
+    width: 50px;
+    height: 50px;
+  }
+  .garden.list .title {
+    font-size: 1rem;
+  }
+  .wishgrid {
+    grid-template-columns: 1fr;
+  }
+  .location {
+    margin: 11px 0;
+  }
+  .subnav {
+    margin: 7px 0;
+    gap: 12px;
+  }
+  .subnav button {
+    font-size: 0.86rem;
+  }
+  .crumb .row {
+    gap: 16px;
+  }
+  .monthpanel {
+    padding: 14px 12px;
+    border-radius: 18px;
+  }
+  .monthpanel h2 {
+    font-size: 1.32rem;
+    text-wrap: wrap;
+  }
+  .paging .pill {
+    padding: 0 10px;
+    font-size: var(--tiny);
+    margin: 0;
+  }
+  .paging .icon {
+    width: 32px;
+  }
+  .day {
+    font-size: 1rem;
+    min-height: 46px;
+    border-radius: 13px;
+  }
+  .month {
+    gap: 1px;
+  }
+  .month small {
+    font-size: 0.775rem;
+  }
+  .caltip {
+    font-size: var(--tiny);
+  }
+  .option {
+    gap: 10px;
+  }
+  .finder {
+    width: 100%;
+    height: 85dvh;
+  }
+  #found {
+    height: calc(85dvh - 166px);
+  }
+}
+@media (max-width: 365px) {
+  .welcome h1 {
+    font-size: 1.67rem;
+  }
+  .welcome p {
+    font-size: var(--small);
+  }
+  .art {
+    width: 41%;
+  }
+  .task .photo {
+    width: 49px;
+    height: 55px;
+  }
+  .plantref {
+    gap: 9px;
+  }
+  .title,
+  .task .title {
+    font-size: 0.955rem;
+  }
+  .tools .btn {
+    padding: 0 10px;
+  }
+  .dashheading h2 {
+    font-size: 1.34rem;
+  }
+  .headline h1 {
+    font-size: 1.95rem;
+  }
+  .upcoming {
+    padding: 12px;
+  }
+  .week button {
+    gap: 4px;
+  }
+  .week button small {
+    font-size: 0.75rem;
+  }
+  .subnav button {
+    font-size: 0.81rem;
+    min-width: 40px;
+  }
+  .record .subnav {
+    gap: 7px;
+  }
+  .monthpanel h2 {
+    font-size: 1.14rem;
+  }
+  .monthpanel {
+    padding: 12px 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  :active {
+    transform: none !important;
+  }
+}
+.photo {
+  display: block;
+}
+.photo.blank {
+  display: grid;
+  place-items: center;
+}
+.mini .act {
+  flex-shrink: 0;
+  max-width: 43%;
+}
+.task .in-water,
+.mini .in-water,
+.mini .in-mist,
+.task .in-mist {
+  color: var(--blue);
+}
+.task .in-rotate,
+.mini .in-rotate,
+.task .in-repot,
+.mini .in-repot {
+  color: var(--amber);
+}
+.task .in-custom,
+.mini .in-custom,
+.task .in-prune,
+.mini .in-prune {
+  color: var(--mauve);
+}
+.m-kind {
+  overflow-wrap: anywhere;
+}
+#caretitle:focus:not(:focus-visible) {
+  outline: 0;
+}
+.garden.grid .photo.blank .i,
+.portrait .photo.blank .i {
+  width: 24%;
+  height: 24%;
+}
+.subnav button {
+  scroll-margin-inline: 12px;
+}
+.taskicon ~ .min .meta {
+  display: flex;
+}
+.btn:disabled {
+  opacity: 0.5;
+}
+@media (max-width: 560px) {
+  .welcome h1 {
+    max-width: 64%;
+  }
+  .art {
+    bottom: 32px;
+    width: 43%;
+  }
+  .welcome h1 em {
+    max-width: 88%;
+  }
+  .fieldsearch {
+    flex: 1;
+  }
+  .progress {
+    letter-spacing: -0.02em;
+  }
+  .schedule .title,
+  .option .title,
+  .wish h3 {
+    overflow-wrap: anywhere;
+  }
+  .task .meta:has(.danger) .danger:first-child {
+    display: inline;
+  }
+  .task .meta .ellipsis {
+    max-width: 100%;
+  }
+  .monthpanel {
+    min-width: 0;
+  }
+  .calendargrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .monthpanel .paging .icon {
+    height: 44px;
+  }
+  .agenda .m-kind,
+  .task .m-kind {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pair {
+    grid-template-columns: minmax(0, 1.44fr) minmax(0, 1fr);
+  }
+  .pair input {
+    padding-inline: 9px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .week button[aria-pressed="true"],
+  .day[aria-pressed="true"] {
+    animation: choose 0.16s var(--ease);
+  }
+  .check:active {
+    background: var(--pine);
+    color: var(--paper);
+  }
+  .subnav [data-state="active"] {
+    animation: fade 0.17s ease-out;
+  }
+}
+@keyframes choose {
+  from {
+    transform: scale(0.93);
+  }
+}
+@keyframes strokein {
+  from {
+    stroke-dashoffset: 55;
+  }
+}
+
+/* Modal focus and dismissal are owned by Radix. Mobile action sheets
+   retain Vaul's native-feeling, reversible drag interaction. */
+.dialog-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgb(18 32 20 / 0.32);
+  backdrop-filter: blur(3px);
+}
+.journal-dialog {
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  box-shadow: var(--shadow-pop);
+  width: min(460px, 92%);
+  max-width: 100%;
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  z-index: 50;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  overscroll-behavior: contain;
+  outline: none;
+}
+.dialog-title {
+  padding: 25px 65px 19px 28px;
+  flex: none;
+  min-width: 0;
+}
+.dialog-title h2 {
+  font-size: 1.75rem;
+  overflow-wrap: anywhere;
+}
+.dialog-body {
+  padding: 0 28px 26px;
+  overflow-y: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.dialog-close {
+  position: absolute;
+  right: 18px;
+  top: 19px;
+}
+.journal-dialog.finder {
+  width: min(530px, 93%);
+}
+@media (max-width: 560px) {
+  .journal-dialog,
+  .journal-dialog.finder {
+    top: auto;
+    inset-inline: 0;
+    bottom: 0;
+    translate: none;
+    width: 100%;
+    border-radius: 25px 25px 0 0;
+    max-height: 92dvh;
+    border: 0;
+  }
+  .journal-dialog.finder {
+    height: 85dvh;
+  }
+  .dialog-title {
+    padding: 22px 56px 18px 20px;
+  }
+  .dialog-title h2 {
+    font-size: 1.53rem;
+  }
+  .dialog-body {
+    padding: 0 20px calc(24px + env(safe-area-inset-bottom));
+  }
+  .dialog-title:before {
+    content: "";
+    width: 34px;
+    height: 4px;
+    border-radius: 5px;
+    background: var(--line);
+    position: absolute;
+    left: calc(50% - 17px);
+    top: 7px;
+  }
+  .dialog-close {
+    top: 13px;
+    right: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dialog-veil[data-state="open"] {
+    animation: fade var(--state-duration) ease;
+  }
+  .journal-dialog[data-state="open"] {
+    animation: journal-enter var(--sheet-duration) var(--ease);
+  }
+  .journal-dialog[data-state="closed"],
+  .dialog-veil[data-state="closed"] {
+    animation: fade 120ms ease reverse;
+  }
+  @media (max-width: 560px) {
+    .journal-dialog[data-state="open"] {
+      animation-name: sheetUp;
+    }
+  }
+}
+@keyframes journal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+}
+@keyframes sheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(60px);
+  }
+}
+
+.quiet-day .upcoming {
+  max-width: 540px;
+  width: 100%;
+}
+.fieldsearch input:focus-visible {
+  outline: 2px solid var(--leaf);
+  outline-offset: 1px;
+}
+
+.month {
+  display: flex;
+  flex-direction: column;
+}
+.month [role="row"] {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: inherit;
+}
+.day {
+  width: 100%;
+}
+.day .marks {
+  align-items: center;
+  justify-content: center;
+}
+.late-count {
+  color: var(--due);
+  font: 700 0.69rem/1 var(--body);
+}
+.day[aria-pressed="true"] .late-count {
+  color: inherit;
+}
+.calendar-scope {
+  font-size: var(--tiny);
+  color: var(--mute);
+  margin-top: 24px;
+}
+.calendargrid .agenda:has(.activity-list) .calendar-scope {
+  margin-top: 36px;
+}
+.monthpanel .between {
+  gap: 4px;
+}
+@media (max-width: 365px) {
+  .monthpanel h2 {
+    letter-spacing: -0.055em;
+  }
+  .paging .icon {
+    width: 30px;
+  }
+}
+/* Gallery metadata stays outside the crop. Warnings stay readable even
+   over a white cover and never take pointer events away from the link. */
+.cover-wrap {
+  position: relative;
+  flex: none;
+  min-width: 0;
+}
+.garden.grid .cover-wrap {
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.health-line,
+.health-flag,
+.pet-warning {
+  position: absolute;
+  bottom: 8px;
+  display: grid;
+  place-items: center;
+}
+.health-line {
+  inset: auto 15% 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #648f6580, transparent);
+}
+.health-flag,
+.pet-warning {
+  border-radius: 28px;
+  box-shadow: var(--shadow);
+  color: white;
+  background: #9b3e24;
+}
+.pet-warning {
+  right: 8px;
+  width: 28px;
+  height: 28px;
+}
+.health-flag {
+  left: 8px;
+  padding: 2px 7px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.garden.list .health-flag {
+  inset: auto 0 -3px;
+  white-space: nowrap;
+  font-size: 0.7rem;
+  padding-inline: 4px;
+}
+.garden.list .pet-warning {
+  top: -4px;
+  right: -4px;
+  width: 23px;
+  height: 23px;
+}
+.garden.list .cardtext {
+  overflow: hidden;
+}
+.garden .cardtext .meta {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chiprail .pill {
+  flex: none;
+}
+.chiprail .link {
+  flex-shrink: 0;
+}
+.fieldsearch > .i {
+  pointer-events: none;
+}
+.switchview a:focus-visible,
+.chiprail :focus-visible {
+  outline-offset: -2px;
+}
+@media (max-width: 735px) {
+  .gallery-heading {
+    gap: 5px;
+  }
+}
+@media (max-width: 560px) {
+  .controls > .pill {
+    padding: 0;
+    justify-content: center;
+    flex: none;
+  }
+  .fieldsearch input {
+    padding-inline: 37px 11px;
+  }
+  .fieldsearch input:not(:placeholder-shown) {
+    padding-right: 40px;
+  }
+  .fieldsearch > .i {
+    left: 12px;
+    width: 17px;
+  }
+  .garden.grid .health-line {
+    height: 1px;
+  }
+}
+@media (max-width: 365px) {
+  .fieldsearch input {
+    padding-left: 14px;
+  }
+  .fieldsearch > .i {
+    display: none;
+  }
+  .filterrow,
+  .controls {
+    gap: 5px;
+  }
+}
+
+.portrait-frame {
+  position: relative;
+}
+.portrait-button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border-radius: inherit;
+}
+.portrait-frame .photo {
+  pointer-events: none;
+}
+.portrait .photo button {
+  pointer-events: auto;
+}
+.photo-viewer img {
+  object-fit: contain;
+}
+.journal-dialog.photo-viewer {
+  width: min(94vw, 80dvh, 900px);
+}
+.subnav button:focus-visible {
+  outline-offset: -3px;
+}
+@media (max-width: 560px) {
+  .journal-dialog.photo-viewer {
+    width: 100%;
+  }
+}
+@media (max-width: 360px) {
+  .garden.grid .nextcare {
+    padding-inline: 6px;
+    gap: 3px;
+    max-width: calc(100% - 14px);
+    left: 7px;
+  }
+  .garden.grid .nextcare .i {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+.journal-card {
+  border-radius: var(--radius);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.card-heading {
+  padding: 20px 20px 0;
+}
+.card-body {
+  padding: 20px;
+}
+.card-heading + .card-body {
+  padding-top: 12px;
+}
+.card-title {
+  font-size: 1.35rem;
+}
+.journal-sections {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.record .journal-card {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+.record .card-heading {
+  padding: 0;
+}
+.record .card-body {
+  padding: 12px 0 20px;
+}
+.record .journal-card:last-child {
+  border: 0;
+}
+.record .care-editor {
+  border-bottom: 1px solid var(--line);
+}
+.record .schedule {
+  border: none;
+  cursor: pointer;
+}
+.schedule::-webkit-details-marker {
+  display: none;
+}
+.schedule .meta {
+  flex-wrap: wrap;
+}
+.care-editor[open] .schedule {
+  color: var(--pine);
+}
+.record .info dt {
+  flex-shrink: 0;
+  max-width: 48%;
+}
+.record .note .entry {
+  white-space: pre-wrap;
+}
+.journal-composer {
+  background: var(--soft);
+  border-radius: var(--radius);
+  padding: 18px;
+}
+.album .icon[aria-pressed="true"] {
+  color: var(--pine);
+}
+@media (max-width: 365px) {
+  .album {
+    gap: 10px;
+  }
+  .album .icon {
+    flex-shrink: 1;
+  }
+  .crumb .row {
+    gap: 8px;
+  }
+  .crumb .pill {
+    padding-inline: 9px;
+  }
+  .crumb .link {
+    gap: 4px;
+  }
+}
+
+.standalone-form {
+  width: min(100%, 510px);
+  margin-inline: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+.plant-options {
+  margin-top: 10px;
+  font-size: var(--small);
+}
+.plant-options > summary {
+  cursor: pointer;
+  min-height: 36px;
+  line-height: 36px;
+  font-weight: 700;
+  color: var(--leaf);
+}
+.plant-options[open] > summary {
+  margin-bottom: 8px;
+}
+.plant-options .field {
+  margin-bottom: 12px;
+}
+.plant-form .foot {
+  margin-top: 6px;
+}
+.journal-dialog .plant-form .field {
+  margin-top: 9px;
+  gap: 6px;
+}
+.journal-dialog .plant-form .field:first-child {
+  margin-top: 0;
+}
+.journal-dialog .plant-form .pair .field {
+  margin-top: 9px;
+}
+.journal-dialog .plant-form .uploadblock {
+  margin-bottom: 14px;
+}
+.journal-dialog .plant-form .choice.check-line {
+  min-height: 44px;
+  margin-top: 6px;
+}
+.journal-dialog .plant-form .plant-options:not([open]) {
+  margin-top: 4px;
+}
+.plant-form .name-field {
+  position: relative;
+  font: inherit;
+}
+.plant-form .name-field:has(.icon) input {
+  padding-right: 46px;
+}
+.plant-form .name-field .icon {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  translate: 0 -50%;
+}
+.plant-form .uploadblock .photo {
+  flex: none;
+}
+.plant-form .uploadblock .photo:not(.blank) {
+  width: 70px;
+  height: 70px;
+}
+.uploadblock .meta {
+  margin-top: 1px;
+}
+.plant-form .field select {
+  min-height: 50px;
+}
+.plant-form .choice.check-line {
+  font-size: 1rem;
+}
+.plant-form .pair input {
+  min-width: 0;
+}
+.plant-form .pair {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+}
+@media (max-width: 560px) {
+  .standalone-form {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+}
+@media (max-width: 365px) {
+  .plant-form .pair {
+    grid-template-columns: minmax(0, 1.44fr) minmax(0, 1fr);
+  }
+}
+@media (max-width: 310px) {
+  .plant-form .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.field select,
+.native-select {
+  appearance: none;
+  padding-right: 36px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--mute) 50%),
+    linear-gradient(135deg, var(--mute) 50%, transparent 50%);
+  background-size: 5px 5px;
+  background-position:
+    calc(100% - 20px) center,
+    calc(100% - 15px) center;
+  background-repeat: no-repeat;
+}
+@media (forced-colors: active) {
+  .field select,
+  .native-select {
+    appearance: auto;
+    background: none;
+    padding-right: 12px;
+  }
+}
+#extra-filters .pill {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+@media (max-width: 850px) {
+  .plant-form .uploadblock .photo:not(.blank) {
+    width: 60px;
+    height: 60px;
+  }
+}
+
+.chat-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+.plant-chat .taskcontext {
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+.plant-chat .taskcontext .meta {
+  display: block;
+  font-size: var(--tiny);
+  line-height: 1.35;
+  margin-top: 3px;
+}
+.chat-transcript {
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: 50dvh;
+  min-height: 0;
+  scrollbar-width: thin;
+  overflow-wrap: anywhere;
+  padding: 0 0 12px;
+}
+.chat-transcript:focus-visible {
+  outline-offset: -2px;
+}
+.chat-compose {
+  flex-shrink: 0;
+}
+.chat-status:not(:has(p:empty:only-child)) {
+  margin: 6px 0 10px;
+}
+.chat-input textarea {
+  field-sizing: content;
+  min-width: 0;
+  flex: 1;
+}
+.chat-input button {
+  flex: none;
+}
+.chat-compose .prompts {
+  gap: 8px;
+}
+.chat-compose .pill:disabled {
+  opacity: 0.7;
+}
+@media (max-height: 500px) {
+  .plant-chat .taskcontext .photo,
+  .chat-compose .prompts {
+    display: none;
+  }
+  .plant-chat .dialog-title {
+    padding-block: 15px;
+  }
+  .plant-chat .dialog-body {
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+}
+
+.wish-ideas {
+  margin-top: 24px;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+.wish-ideas .card-body {
+  padding-inline: 0;
+}
+
+/* Preferences retain the journal's reading order and reusable rows. */
+.settingsgrid {
+  row-gap: 42px;
+}
+.settingsgrid .option .title {
+  display: block;
+}
+.settingsgrid .option .meta {
+  display: block;
+  text-wrap: pretty;
+}
+.settingsgrid a.option:hover .pill {
+  background: var(--soft);
+}
+.toggle:disabled {
+  opacity: 0.6;
+}
+.toggle {
+  transition: background-color var(--state-duration);
+}
+.settings-page {
+  max-width: 760px;
+  margin-inline: auto;
+  padding-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+.settings-page .crumb a {
+  width: fit-content;
+}
+.settings-page h1 {
+  margin: 4px 0 32px;
+  letter-spacing: -0.05em;
+}
+.settings-page .journal-card {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+.settings-page .card-body {
+  padding: 16px 0 25px;
+}
+.settings-page .card-heading {
+  padding: 8px 0 0;
+}
+.settings-page .card-title {
+  font-size: 1.5rem;
+}
+.settings-page .card-heading p {
+  font-size: var(--small);
+  line-height: 1.55;
+}
+.field-error {
+  color: var(--color-warn-600);
+  font-size: var(--small);
+  margin-top: 10px;
+}
+.manage-rooms {
+  background: transparent;
+  border: 0;
+}
+.manage-rooms .card-body {
+  padding: 0;
+}
+.manage-rooms li {
+  border: 0;
+  min-height: 44px;
+}
+.manage-rooms li > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.manage-rooms li p {
+  font-size: 0.8rem;
+}
+.manage-rooms li span {
+  font-size: 1rem;
+}
+.manage-rooms form {
+  margin-top: 14px;
+  row-gap: 24px;
+}
+.manage-rooms .row button {
+  padding-inline: 8px;
+}
+@media (max-width: 560px) {
+  .settings-page h1 {
+    font-size: 2.25rem;
+    margin-bottom: 24px;
+  }
+  .settingsgrid {
+    row-gap: 36px;
+  }
+}
+
+.entry-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100svh;
+  padding: calc(clamp(28px, 7vh, 84px) + env(safe-area-inset-top)) var(--pad)
+    calc(36px + env(safe-area-inset-bottom));
+}
+.entry-form {
+  width: 100%;
+  max-width: 29rem;
+  min-width: 0;
+}
+.entry-heading {
+  margin-bottom: 26px;
+}
+.entry-heading .brand {
+  margin-bottom: clamp(30px, 5vh, 50px);
+  width: fit-content;
+  font-size: 1.7rem;
+}
+.entry-heading .brand img {
+  width: 26px;
+  height: 30px;
+}
+.entry-heading [role="status"] {
+  color: var(--mute);
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.entry-title,
+.recovery-title {
+  font-size: clamp(2.25rem, 5.4vw, 3rem);
+  letter-spacing: -0.046em;
+}
+.entry-detail {
+  margin-top: 12px;
+  color: var(--mute);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.entry-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 28px;
+}
+.auth-page .entry-form {
+  max-width: 25rem;
+  margin-block: auto;
+}
+.auth-page .journal-card {
+  background: transparent;
+  border: 0;
+}
+.auth-page .card-body {
+  padding: 0;
+}
+.auth-page form > button {
+  margin-top: 6px;
+}
+.recovery .sprig-mark {
+  margin: 0 auto 24px;
+}
+.recovery-title {
+  font-size: clamp(2.2rem, 5vw, 2.6rem);
+  margin-bottom: 16px;
+}
+@media (max-width: 360px) {
+  .entry-nav > button {
+    padding-inline: 10px;
+    font-size: var(--small);
+  }
+  .entry-heading .brand {
+    margin-bottom: 22px;
+  }
+}
+
+.edit-extras {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 10px;
+}
+.edit-extras .plant-options[open] {
+  flex-basis: 100%;
+  min-width: 0;
+}
+.manage-rooms .card-body > form {
+  margin-top: 8px;
+  row-gap: 20px;
+}
+.manage-rooms .card-body > [role="status"]:empty {
+  display: none;
+}
+.manage-rooms .card-body > ul li {
+  border: none;
+}

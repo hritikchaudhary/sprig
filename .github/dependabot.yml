@@ -1,0 +1,47 @@
+# Dependabot keeps dependencies current with grouped, low-noise PRs.
+# Docs: https://docs.github.com/code-security/dependabot/dependabot-version-updates
+version: 2
+updates:
+  # npm — group the noisy ecosystems so we get a handful of PRs, not dozens.
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      react:
+        patterns:
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "@types/react-dom"
+      next:
+        patterns:
+          - "next"
+          - "eslint-config-next"
+      ai-sdk:
+        patterns:
+          - "ai"
+          - "@ai-sdk/*"
+          - "ollama-ai-provider-v2"
+      radix:
+        patterns:
+          - "@radix-ui/*"
+      dev-dependencies:
+        dependency-type: development
+
+  # GitHub Actions — pin action versions and bump them on a schedule.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns:
+          - "*"
+
+  # Dockerfile base image (node:24-bookworm-slim).
+  - package-ecosystem: docker
+    directory: "/"
+    schedule:
+      interval: weekly

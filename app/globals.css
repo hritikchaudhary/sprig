@@ -1,0 +1,318 @@
+@import "tailwindcss";
+@import "./journal.css" layer(components);
+
+/* Resolve the existing Tailwind and surface tokens from the same palette. */
+@theme {
+  --font-sans: var(--dm), Arial, sans-serif;
+  --font-display: var(--fraunces), Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  --text-caption-2: 11px;
+  --text-caption-1: 12px;
+  --text-footnote: 13px;
+  --text-subhead: 15px;
+  --text-callout: 16px;
+  --text-body: 17px;
+  --text-headline: 17px;
+  --text-title-3: 20px;
+  --text-title-2: 22px;
+  --text-title-1: 28px;
+  --text-large-title: 34px;
+  --text-display: 44px;
+
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-2xl: 26px;
+  --radius-3xl: 36px;
+  --radius-pill: 9999px;
+
+  --color-canvas: var(--paper);
+  --color-surface: var(--panel);
+  --color-surface-2: var(--soft);
+  --color-surface-elev: var(--panel);
+  --color-border: var(--line);
+  --color-border-strong: color-mix(in srgb, var(--mute) 53%, var(--panel));
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink);
+  --color-ink-muted: var(--mute);
+  --color-ink-subtle: var(--mute);
+  --color-leaf-50: var(--soft);
+  --color-leaf-100: var(--tint);
+  --color-leaf-200: var(--line);
+  --color-leaf-300: #86b38d;
+  --color-leaf-400: #599268;
+  --color-leaf-500: #286345;
+  --color-leaf-600: var(--leaf);
+  --color-leaf-700: var(--pine);
+  --color-leaf-800: var(--pine);
+  --color-leaf-900: var(--pine);
+  --color-water-500: var(--blue);
+  --color-water-600: var(--blue);
+  --color-sun-500: #f7bb41;
+  --color-sun-600: var(--amber);
+  --color-fertilize-500: var(--leaf);
+  --color-fertilize-600: var(--leaf);
+  --color-warn-500: var(--due);
+  --color-warn-600: var(--due);
+  --color-soil-500: var(--amber);
+  --shadow-flat: var(--shadow);
+  --shadow-soft: 0 1px 4px #12201014;
+  --shadow-card: var(--shadow);
+  --shadow-pop: 0 30px 90px #11220d27;
+  --ease-ios: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-spring: var(--ease-ios);
+  --default-transition-duration: var(--state-duration);
+}
+
+@layer base {
+  /* The explicit saved preference wins. In System, the browser updates both
+     ink and paper together before first paint and on OS changes. */
+  :root {
+    color-scheme: light;
+    --paper: light-dark(#fcfcf8, #131c17);
+    --panel: light-dark(white, #1d2820);
+    --ink: light-dark(#1d2b22, #f2f4e9);
+    --pine: light-dark(#20553b, #b5e7a9);
+    --leaf: light-dark(#2f6949, #abd5a2);
+    --mute: light-dark(#646e65, #aebdaf);
+    --line: light-dark(#e1e5dc, #354137);
+    --hover: light-dark(#f0f2eb, #28362b);
+    --soft: light-dark(#eff3e9, #202e23);
+    --tint: light-dark(#e5efe2, #2b442f);
+    --due: light-dark(#a34628, #ffab8e);
+    --blue: light-dark(#26628c, #a0d5fb);
+    --water: light-dark(#e3f1fc, #193b51);
+    --amber: light-dark(#8c5420, #f8cc84);
+    --gold: light-dark(#fbefdb, #4c3828);
+    --mauve: light-dark(#745594, #d6b5fb);
+    --purple: light-dark(#f0e9f7, #432e53);
+    --shadow: 0 1px 2px #19311108;
+    --ease: var(--ease-ios);
+    --body: var(--font-sans);
+    --display: var(--font-display);
+    --max: 1152px;
+    --pad: clamp(24px, 5vw, 80px);
+    --small: 0.875rem;
+    --tiny: 0.8125rem;
+    --radius: 22px;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --mark-filter: brightness(1.6);
+    --art-blend: normal;
+    --art-filter: url(#art-ink);
+    --photo-filter: brightness(0.88);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+      color-scheme: dark;
+      --mark-filter: brightness(1.6);
+      --art-blend: normal;
+      --art-filter: url(#art-ink);
+      --photo-filter: brightness(0.88);
+    }
+  }
+  html {
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-gutter: stable;
+  }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--display);
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+  }
+  h1 {
+    font-size: clamp(2.65rem, 4.5vw, 3.7rem);
+  }
+  h2 {
+    font-size: 1.87rem;
+  }
+  h3 {
+    font-size: 1.4rem;
+    letter-spacing: -0.026em;
+  }
+  em {
+    color: var(--leaf);
+    font-weight: 400;
+  }
+  button:not(:disabled),
+  a {
+    cursor: pointer;
+  }
+  button,
+  summary,
+  a {
+    scroll-margin: 12px;
+  }
+  input,
+  select,
+  textarea {
+    min-width: 0;
+    accent-color: var(--pine);
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--mute);
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--leaf) 25%, transparent);
+  }
+}
+@layer utilities {
+  .glass {
+    background: var(--color-surface-elev);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+  }
+  .hairline {
+    box-shadow: inset 0 0 0 1px var(--color-border);
+  }
+  .safe-top {
+    padding-top: max(env(safe-area-inset-top), 16px);
+  }
+  .safe-bottom {
+    padding-bottom: max(env(safe-area-inset-bottom), 16px);
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--state-duration);
+  animation-timing-function: var(--ease-ios);
+}
+
+::view-transition-group(plant-hero) {
+  animation-duration: var(--sheet-duration);
+  animation-timing-function: var(--ease-spring);
+}
+
+/* prefers-reduced-motion — WCAG 2.3.3 / 2.2.2 / a11y best practice.
+ * Users who have reduced motion enabled in their OS get near-instant
+ * transitions instead of the spring + view-transition animations. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-group(plant-hero) {
+    animation-duration: 0.01ms !important;
+  }
+}
+
+:root {
+  --press-duration: 100ms;
+  --state-duration: 160ms;
+  --sheet-duration: 210ms;
+  scroll-padding-top: calc(90px + env(safe-area-inset-top));
+  overscroll-behavior-y: contain;
+}
+h1,
+h2,
+h3 {
+  text-wrap-style: balance;
+  overflow-wrap: anywhere;
+}
+button,
+a {
+  touch-action: manipulation;
+}
+/* Theme foreground and background must change together. Interpolating them
+   separately makes text disappear briefly during a system theme change. */
+.transition,
+button,
+a {
+  transition-property: opacity, transform, translate, scale;
+}
+button:not(:disabled),
+a {
+  transition-duration: var(--press-duration);
+}
+.sprig-toast[data-state="open"] {
+  animation: notification-enter var(--state-duration) var(--ease-ios);
+}
+.sprig-toast button:focus-visible {
+  outline-color: currentColor;
+}
+[data-vaul-drawer][data-state="open"] {
+  animation-duration: var(--sheet-duration);
+}
+[data-vaul-drawer][data-state="closed"] {
+  animation-duration: var(--state-duration);
+}
+@keyframes notification-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--leaf);
+  outline-offset: 2px;
+}
+.journal-dialog :is(input:not([type="checkbox"], [type="radio"]), select, textarea):focus-visible {
+  outline-width: 2px;
+  outline-offset: 1px;
+}
+@media (max-width: 768px) {
+  input,
+  textarea,
+  select,
+  [role="combobox"] {
+    font-size: max(16px, 1rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button:active,
+  a:active {
+    scale: 1 !important;
+  }
+  .btn:active,
+  .icon:active,
+  .pill:active,
+  .check:active {
+    transform: none !important;
+  }
+  .sprig-toast[data-state] {
+    animation: none;
+  }
+  [data-vaul-drawer][data-state] {
+    animation-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 850px) {
+  :root {
+    scroll-padding-block: calc(76px + env(safe-area-inset-top)) calc(138px + env(safe-area-inset-bottom));
+  }
+}

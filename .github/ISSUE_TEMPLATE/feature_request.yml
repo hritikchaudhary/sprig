@@ -1,0 +1,35 @@
+name: Feature request
+description: Suggest an idea or improvement for Sprig
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the task and the problem you ran into.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What would you like Sprig to do?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Which tier is this for?
+      options:
+        - Self-hosted / open source
+        - Hosted (managed) tier
+        - Both
+        - Not sure
+    validations:
+      required: false
