@@ -7,7 +7,7 @@
 # ---------------------------------------------------------------------------
 # deps — install node_modules
 # ---------------------------------------------------------------------------
-FROM node:24-bookworm-slim AS deps
+FROM node:26-bookworm-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 # `npm ci` for reproducible, lockfile-pinned builds (fails on lockfile drift).
@@ -28,7 +28,7 @@ RUN npm run build
 # ---------------------------------------------------------------------------
 # runner — minimal runtime
 # ---------------------------------------------------------------------------
-FROM node:24-bookworm-slim AS runner
+FROM node:26-bookworm-slim AS runner
 RUN apt-get update \
   && apt-get install -y --no-install-recommends curl tzdata \
   && rm -rf /var/lib/apt/lists/*
