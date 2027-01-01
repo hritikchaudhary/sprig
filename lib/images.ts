@@ -1,6 +1,6 @@
 import {validPhoto, MAX_PHOTO_BYTES} from "@/lib/photo-input";
 import "server-only";
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 import { encode as encodeBlurhash } from "blurhash";
 import { storage } from "@/lib/storage";
 import { IMAGE_SIZES, type ImageSize } from "@/lib/imagePaths";
@@ -29,7 +29,7 @@ export type ProcessedImage = {
   sizeBytes: number;
 };
 
-async function blurhashFor(image: sharp.Sharp): Promise<string> {
+async function blurhashFor(image: Sharp): Promise<string> {
   const { data, info } = await image
     .clone()
     .raw()
