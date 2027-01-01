@@ -58,3 +58,11 @@ export async function aiBlockedReason(userId: string) {
   return null;
 }
 export const unavailable = "The AI provider is unavailable. Retry later or continue manually.";
+
+// Early boot seeds copied the text default into shared first choices. A personal
+// route is always explicit, even when it names the current text default.
+export function routeOverride(
+  owner: string | null, position: number, model: string | null, textDefault: string | null,
+) {
+  return owner === null && position === 0 && model === textDefault ? null : model;
+}

@@ -41,7 +41,7 @@ export function GardenGrid({
   const now = nowMs();
   return (
     <div className={`garden ${view}`}>
-      {rows.map((row) => {
+      {rows.map((row, index) => {
         const { plant, room, species } = row;
         const score = plant.healthScore;
         const latin = species?.canonicalName ?? species?.commonName;
@@ -54,7 +54,7 @@ export function GardenGrid({
             title={[plant.nickname, latin].filter(Boolean).join(" · ")}
           >
             <div className="cover-wrap">
-              <PlantPhoto plant={plant} size={view === "grid" ? "card" : "thumb"} />
+              <PlantPhoto plant={plant} priority={index < 2} />
               {toxic && (
                 <span className="pet-warning" role="img" aria-label="Toxic to pets" title="Toxic to pets">
                   <PawPrint size={16} />

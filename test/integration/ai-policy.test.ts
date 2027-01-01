@@ -24,6 +24,7 @@ const { model, prepare } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/tenant", () => ({ requireUserId: async () => owner, getOptionalUserId: async () => owner }));
 vi.mock("@/lib/ai/callSites", () => ({
+  InvalidProviderReply: class extends Error {},
   chatAboutPlant: model,
   diagnosePlant: model,
   estimateLight: model,
@@ -122,5 +123,14 @@ describe.runIf(process.env.TEST_DATABASE_URL)("AI permission before other work",
     expect(result.ok).toBe(false);
     expect(JSON.stringify(result)).not.toContain("sensitive internal");
     expect(model).toHaveBeenCalledOnce();
+    const form = new FormData();
+    form.set("file", new File(["x"], "test.png", { type: "image/png" }));
+    model.mockRejectedValueOnce(new DOMException("Private diagnostic", "TimeoutError"));
+    expect(await analyzePlantImage(form)).toEqual({
+      ok: false, error: "Identification timed out. Retry or enter details manually.",
+    });
+    expect(await analyzePlantImage(form)).toEqual({
+      ok: false, error: expect.stringMatching(/^Identification failed.*vision model/),
+    });
   });
 });

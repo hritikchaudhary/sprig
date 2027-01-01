@@ -1,6 +1,5 @@
 "use server";
 import { ok, err } from "@/lib/result";
-import { revalidatePath } from "next/cache";
 import { requireUserId } from "@/lib/tenant";
 import { z } from "zod";
 import { validLocation } from "@/lib/location";
@@ -39,7 +38,7 @@ export async function completeOnboarding(input: z.input<typeof onboard> & { prov
   if (existing.onboardedAt) return ok(null);
   const provider = fields.aiEnabled && input.provider ? await prepareProvider(input.provider) : null;
   if (provider && !provider.ok) return provider;
-  const result = await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     const target = eq(settings.userId, userId);
     const [row] = await tx.select().from(settings).where(target).for("update");
     if (row.onboardedAt) return ok(null);
@@ -82,6 +81,4 @@ export async function completeOnboarding(input: z.input<typeof onboard> & { prov
       .where(and(target, eq(settings.id, row.id)));
     return ok(null);
   });
-  if (result.ok) revalidatePath("/", "layout");
-  return result;
 }

@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { test, expect } from "@playwright/test";
 import { interruptAction, fixtureGarden, evidence } from "./garden";
 import { randomUUID } from "node:crypto";
@@ -140,6 +141,7 @@ test("AI off, model discovery, connection tests, atomic fallback order and auto-
     await button("Delete Leaf A").click();
     await button("Delete").click();
     await expect(page.getByText("No providers yet.")).toBeVisible();
+    await expect(button("Add")).toBeFocused();
     await ai.click();
     await expect(button("Add")).toHaveCount(0);
     await expect(ai).not.toBeChecked();
@@ -323,6 +325,87 @@ test("provider setup and settings offer model choices and provider-specific key 
       (await f.db.query("SELECT id FROM provider_credentials WHERE user_id=$1", [f.owner])).rowCount,
     ).toBe(0);
   } finally {
+    await f.dispose();
+  }
+});
+
+test("vision selection survives editing and identification keeps a draft across provider failures", async ({
+  page,
+}) => {
+  const f = await fixtureGarden(page, { count: 0 });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const panel = page.getByRole("dialog");
+  const vision = panel.getByLabel("Vision model", { exact: true });
+  const state = async () =>
+    (
+      await f.db.query(
+        "SELECT default_model,vision_model FROM provider_credentials WHERE label='Lens' AND user_id=$1",
+        [f.owner],
+      )
+    ).rows[0];
+  try {
+    await f.db.query("UPDATE settings SET ai_enabled=true WHERE user_id=$1", [f.owner]);
+    await page.goto("/settings/providers");
+    await button("Add").tap();
+    await panel.getByLabel("Provider", { exact: true }).selectOption("ollama-local");
+    await panel.getByLabel("Base URL").fill("http://127.0.0.1:11439/api");
+    await panel.getByLabel("Display label").fill("Lens");
+    await button("Load models").press("Enter");
+    await panel.getByLabel("Model", { exact: true }).selectOption("fixture-text");
+    await vision.selectOption("fixture-vision");
+    await panel.getByRole("button", { name: "Add", exact: true }).tap();
+    await expect(panel).toHaveCount(0);
+    await page.reload();
+    await button("Edit Lens").press("Enter");
+    await expect(vision).toHaveValue("fixture-vision");
+    await button("Type vision model manually").press("Enter");
+    await expect(vision).toBeFocused();
+    await vision.fill("fixture-text");
+    await button("Save changes").click();
+    await expect(panel).toHaveCount(0);
+    expect(await state()).toEqual({ default_model: "fixture-text", vision_model: "fixture-text" });
+    await page.goto("/plants/new");
+    const chooser = page.waitForEvent("filechooser");
+    await button("Pick from library").click();
+    await (
+      await chooser
+    ).setFiles({
+      name: "leaf.png",
+      mimeType: "image/png",
+      buffer: await sharp({ create: { width: 100, height: 100, channels: 3, background: "#245923" } })
+        .png()
+        .toBuffer(),
+    });
+    await expect(page.getByRole("alert").filter({ hasText: "vision model" })).toBeVisible();
+    await expect(page.getByText("Synthetic private diagnostic")).toHaveCount(0);
+    const nickname = page.getByRole("textbox", { name: "Nickname", exact: true });
+    await nickname.fill("Little fern");
+    for (const [id, hint] of [
+      ["fixture-invalid", "unreadable"],
+      ["fixture-empty", "No match"],
+      ["fixture-vision", "Low confidence"],
+    ]) {
+      await f.db.query("UPDATE provider_credentials SET vision_model=$1 WHERE user_id=$2 AND label='Lens'", [
+        id,
+        f.owner,
+      ]);
+      await button("Retry identification").tap();
+      await expect(page.getByRole("alert").filter({ hasText: hint })).toBeVisible();
+      if (id !== "fixture-vision") {
+        await expect(nickname).toHaveValue("Little fern");
+        await expect(page.getByRole("img", { name: "Your photo" })).toBeVisible();
+      }
+    }
+    await page.getByRole("button", { name: /Fixture fern/ }).tap();
+    await button("Continue").press("Enter");
+    await expect(nickname).toHaveValue("Little fern");
+    await nickname.clear();
+    await button("Back").click();
+    await button("Continue").click();
+    await expect(nickname).toHaveValue("Fern");
+    expect(await state()).toEqual({ default_model: "fixture-text", vision_model: "fixture-vision" });
+  } finally {
+    await f.db.query("DELETE FROM provider_credentials WHERE user_id=$1 AND label='Lens'", [f.owner]);
     await f.dispose();
   }
 });

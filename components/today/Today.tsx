@@ -253,7 +253,7 @@ export async function Today() {
           <div className="rack">
             {garden.slice(0, 5).map(({ plant }) => (
               <Link href={`/plants/${plant.id}`} key={plant.id}>
-                <PlantPhoto plant={plant} size="card" />
+                <PlantPhoto plant={plant} />
                 <span className="title ellipsis">{plant.nickname}</span>
               </Link>
             ))}

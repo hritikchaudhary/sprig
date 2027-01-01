@@ -69,10 +69,11 @@ function Picture({ src, blurhash, alt, className, loading = "lazy", priority, re
         src={src}
         alt={status === "error" ? "" : alt}
         loading={priority ? "eager" : loading}
+        fetchPriority={priority ? "high" : "auto"}
         decoding="async"
         className={cn(
           "h-full w-full object-cover transition-opacity duration-150",
-          loaded ? "opacity-100" : "opacity-0",
+          status === "error" || (blurhash && !loaded) ? "opacity-0" : "opacity-100",
         )}
         onLoad={() => setStatus("loaded")}
         onError={() => setStatus("error")}

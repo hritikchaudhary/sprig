@@ -38,7 +38,8 @@ test("a slow startup keeps the photo chooser and standalone editor disabled unti
     const choose = button(page, "Pick from library");
     await expect(choose).toBeDisabled();
     await expect(button(page, "Take a photo")).toBeDisabled();
-    await expect(button(page, "Enter details manually")).toBeDisabled();
+    await expect(page.getByRole("textbox", { name: "Nickname", exact: true })).toBeDisabled();
+    await expect(button(page, "Save plant")).toBeDisabled();
     const href = "/plants/" + fixture.ids[0] + "/edit";
     await page.goto(href);
     const nickname = page.getByRole("textbox", { name: "Nickname", exact: true });
@@ -70,6 +71,10 @@ test("Add by photo without AI handles decode failure, a repeated file and a lost
     await pick(page, "Pick from library", photo);
     const nickname = page.getByRole("textbox", { name: "Nickname", exact: true });
     await nickname.fill("Lemon fern");
+    await button(page, "Change photo").click();
+    await expect(nickname).toHaveValue("Lemon fern");
+    await button(page, "Keep photo").tap();
+    await expect(page.getByRole("img", { name: "Your photo" })).toBeVisible();
     await button(page, "Change photo").click();
     await pick(page, "Pick from library", photo);
     await expect(nickname).toHaveValue("Lemon fern");
@@ -441,17 +446,58 @@ test("photo cover, full-size retry, dismissal and replacement agree in Timeline,
     await page.goto("/plants");
     await expect(page.locator('main a[href^="' + target + '"] img').first()).toHaveAttribute(
       "src",
-      new RegExp(first),
+      new RegExp(first + "-thumb.webp$"),
     );
     await page.goto(target + "?tab=photos");
+    await expect(hero).toHaveAttribute("src", new RegExp(first + "-card.webp$"));
+    await expect(button(page, "View photo 2").locator("img")).toHaveAttribute(
+      "src",
+      new RegExp(first + "-thumb.webp$"),
+    );
     await evidence(page, info, "photos-dark-320");
     await button(page, "Delete photo 2").click();
     await button(page, "Cancel").click();
     expect(await cover()).toBe(first);
+    await interruptAction(page, target);
     await button(page, "Delete photo 2").tap();
     await button(page, "Delete photo").click();
+    await expect(page.getByRole("main").getByRole("alert")).toContainText("Refresh before retrying");
+    expect(await fixture.db.query("SELECT id FROM photos WHERE plant_id=$1", [id])).toMatchObject({
+      rowCount: 2,
+    });
+
+    let actionCalls = 0;
+    let markResponseReady!: () => void;
+    let releaseResponse!: () => void;
+    const responseReady = new Promise<void>((resolve) => (markResponseReady = resolve));
+    const responseHold = new Promise<void>((resolve) => (releaseResponse = resolve));
+    const actionPath = (url: URL) => url.pathname === target;
+    await page.route(actionPath, async (route) => {
+      if (route.request().method() !== "POST" || !route.request().headers()["next-action"])
+        return route.fallback();
+      actionCalls++;
+      const response = await route.fetch();
+      markResponseReady();
+      await responseHold;
+      await route.fulfill({ response });
+    });
+    try {
+      await button(page, "Delete photo 2").click();
+      await button(page, "Delete photo").click();
+      await responseReady;
+      await expect(page.getByText("Deleting photo…")).toBeVisible();
+      await expect(button(page, "Delete photo 1")).toBeDisabled();
+      await button(page, "Delete photo 1").dispatchEvent("click");
+      expect(actionCalls).toBe(1);
+    } finally {
+      releaseResponse();
+      await page.unroute(actionPath);
+    }
     await expect(hero).toHaveAttribute("src", new RegExp(second));
     await expect(button(page, "View photo 2")).toHaveCount(0);
+    expect((await fixture.db.query("SELECT id FROM photos WHERE plant_id=$1", [id])).rows).toEqual([
+      { id: second },
+    ]);
     await button(page, "Delete photo 1").click();
     await button(page, "Delete photo").click();
     await expect(button(page, "View photo 1")).toHaveCount(0);
@@ -594,6 +640,11 @@ test("editor preserves unsaved work on Back, validates fields and keeps custom c
     await expect(page.getByRole("dialog")).toContainText("Draft Thyme");
     await page.keyboard.press("Escape");
     expect((await stored()).nickname).toBe("Draft Thyme");
+    await interruptAction(page, target + "/edit");
+    await button(page, "Delete").click();
+    await button(page, "Delete forever").click();
+    await expect(page.getByRole("main").getByRole("alert")).toContainText("retry");
+    expect((await stored()).nickname).toBe("Draft Thyme");
     await button(page, "Delete").click();
     await button(page, "Delete forever").click();
     await expect(page).toHaveURL("/plants");
@@ -682,9 +733,9 @@ test("schedule editor supports temporary blanks, custom care, failed toggle and 
     expect(picker!.height).toBe(interval!.height);
     expect(picker!.y).toBe(interval!.y);
     expect(Math.abs(picker!.width - interval!.width)).toBeLessThan(1);
-    const labels = await editor.locator('label[for="new-task"], label[for="new-days"]').evaluateAll((items) =>
-      items.map((item) => item.getBoundingClientRect().top),
-    );
+    const labels = await editor
+      .locator('label[for="new-task"], label[for="new-days"]')
+      .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().top));
     expect(labels).toHaveLength(2);
     expect(labels[0]).toBe(labels[1]);
     await task.focus();

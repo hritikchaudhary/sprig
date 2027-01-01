@@ -1,10 +1,9 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, ArrowRight, Sparkles, Stethoscope } from "lucide-react";
+import { ArrowRight, Sparkles, Stethoscope } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input, Label } from "@/components/ui/Field";
-import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import {
   analyzePlantImage,
@@ -20,11 +19,10 @@ import { clientRequestId } from "@/lib/client-request-id";
 import { usePlantDraft } from "./usePlantDraft";
 import { Dialog } from "@/components/ui/Dialog";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
-import { Glyph } from "@/components/ui/Glyph";
 import { intervalBounds } from "@/lib/intervals";
 import { cn } from "@/lib/utils";
 
-type Stage = "pick" | "analyzing" | "review" | "details" | "saving";
+type Stage = "analyzing" | "review" | "details" | "saving";
 
 type Candidate = {
   canonical_name: string;
@@ -60,8 +58,9 @@ export function AddPlantFlow({
   const requestId = useRef<string | null>(null);
   const saving = useRef(false);
   const nicknameRef = useRef<HTMLInputElement>(null);
-  const [stage, setStage] = useState<Stage>(dialog ? "details" : "pick");
-  const [manual, setManual] = useState(dialog);
+  const [stage, setStage] = useState<Stage>("details");
+  const [replacing, setReplacing] = useState(false);
+  const [manual, setManual] = useState(true);
   const confirm = useConfirm();
   const [addWater, setAddWater] = useState<boolean | undefined>(dialog ? true : undefined);
   const [firstWater, setFirstWater] = useState(today);
@@ -161,6 +160,7 @@ export function AddPlantFlow({
   }
 
   async function handlePhoto(next: Preview) {
+    setReplacing(false);
     const id = ++generation.current;
     setPhoto(next.file === photo?.file ? photo : { ...next, requestId: clientRequestId() });
     setError(null);
@@ -180,7 +180,8 @@ export function AddPlantFlow({
       setError(
         res?.ok
           ? "No match. Enter a species or leave it blank. Your photo is still selected."
-          : "Identification unavailable. Enter details to keep your photo, or retry identification.",
+          : (res?.error ??
+              "Identification unavailable. Enter details to keep your photo, or retry identification."),
       );
       return;
     }
@@ -261,7 +262,6 @@ export function AddPlantFlow({
     });
   }
 
-  const hasPreview = stage !== "pick" && !!photo;
   const manualButton = (
     <Button
       className="w-full"
@@ -276,59 +276,7 @@ export function AddPlantFlow({
 
   const fields = (
     <div className="plant-form">
-      {stage === "details" && !photo && (
-        <div className="uploadblock">
-          <span className="photo blank">
-            <Glyph name="garden" size={26} />
-          </span>
-          <div>
-            <button
-              className="link pick"
-              type="button"
-              onClick={() => {
-                setError(null);
-                setStage("pick");
-              }}
-            >
-              <Camera size={18} aria-hidden />
-              Choose photo
-            </button>
-            <span className="meta">Optional · saved to your garden</span>
-          </div>
-        </div>
-      )}
-      {stage === "pick" && (
-        <div className="space-y-4 max-w-md mx-auto">
-          <Card className="space-y-3 p-5">
-            {!aiReady && manualButton}
-            <PhotoPicker large onChoose={handlePhoto} onError={setError} />
-            {aiReady && manualButton}
-            {error && (
-              <p className="text-sm text-(--color-warn-500)" role="alert">
-                {error}
-              </p>
-            )}
-          </Card>
-          <p className="text-center text-[13px] text-(--color-ink-muted)">
-            {aiReady
-              ? "Selecting a photo sends a smaller copy to your AI provider for identification and a possible health estimate."
-              : "Photos are optional. Add a photo to keep it with the plant, or enter details first."}
-          </p>
-          {photo && (
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setPhoto(null);
-                setError(null);
-              }}
-            >
-              Remove selected photo
-            </Button>
-          )}
-        </div>
-      )}
-
-      {hasPreview && (
+      {photo && (
         <aside
           className={cn("mb-4", stage === "details" || stage === "saving" ? "uploadblock" : "space-y-3")}
         >
@@ -340,7 +288,7 @@ export function AddPlantFlow({
             }
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo!.url} alt="Your photo" className="h-full w-full object-cover" />
+            <img src={photo.url} alt="Your photo" className="h-full w-full object-cover" />
           </div>
           {stage === "analyzing" && (
             <div className="rounded-(--radius-md) bg-(--color-surface) hairline p-3 text-center text-[13px] text-(--color-ink-muted)">
@@ -356,14 +304,13 @@ export function AddPlantFlow({
               type="button"
               variant="secondary"
               disabled={stage === "saving"}
+              aria-expanded={replacing}
               onClick={() => {
-                generation.current++;
-                clearSuggestions();
                 setError(null);
-                setStage("pick");
+                setReplacing(!replacing);
               }}
             >
-              Change photo
+              {replacing ? "Keep photo" : "Change photo"}
             </Button>
             <Button
               type="button"
@@ -371,6 +318,7 @@ export function AddPlantFlow({
               disabled={stage === "saving"}
               onClick={() => {
                 if (pickedCanonical) setManualName(pickedCanonical);
+                setReplacing(false);
                 setPhoto(null);
                 manualDetails();
               }}
@@ -381,13 +329,24 @@ export function AddPlantFlow({
         </aside>
       )}
 
+      {((!photo && stage === "details") || replacing) && (
+        <div className="mb-4 space-y-2">
+          <p className="meta">
+            {aiReady
+              ? "Optional. Choosing a photo sends a smaller copy to your AI provider for identification and a possible health estimate."
+              : "Photo (optional)"}
+          </p>
+          <PhotoPicker onChoose={handlePhoto} onError={setError} disabled={pending || stage === "saving"} />
+        </div>
+      )}
+      {error && (
+        <p id="add-error" role="alert" className="mb-3 text-sm text-(--color-warn-500)">
+          {error}
+        </p>
+      )}
+
       {(stage === "review" || stage === "details" || stage === "saving") && (
         <div className="space-y-4 min-w-0">
-          {error && (
-            <p id="add-error" role="alert" className="text-sm text-(--color-warn-500)">
-              {error}
-            </p>
-          )}
           {manual && aiReady && photo && stage === "details" && (
             <Button variant="secondary" onClick={() => handlePhoto(photo)}>
               Retry identification
@@ -446,7 +405,12 @@ export function AddPlantFlow({
               )}
               <Button
                 onClick={() => {
+                  const selected = candidates.find(
+                    (candidate) => candidate.canonical_name === pickedCanonical,
+                  );
+                  if (selected && !nickname.trim()) setNickname(selected.common_name.slice(0, 300));
                   setError(null);
+                  setReplacing(false);
                   setStage("details");
                 }}
                 className="w-full"
@@ -464,7 +428,7 @@ export function AddPlantFlow({
                 handleSave();
               }}
             >
-              <fieldset disabled={stage === "saving"} className="min-w-0">
+              <fieldset disabled={!hydrated || stage === "saving"} className="min-w-0">
                 <div className="field">
                   <label htmlFor="new-nickname">{dialog ? "Plant name" : "Nickname"}</label>
                   <div className="name-field">
@@ -553,17 +517,19 @@ export function AddPlantFlow({
                     <p className="mt-1 text-[13px] text-(--color-ink-muted)">{health.summary}</p>
                   </div>
                 )}
-                <label className="field">
-                  Room
-                  <select value={roomId ?? ""} onChange={(event) => setRoomId(event.target.value || null)}>
-                    <option value="">Unassigned</option>
-                    {rooms.map((room) => (
-                      <option key={room.id} value={room.id}>
-                        {room.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                {rooms.length > 0 && (
+                  <label className="field">
+                    Room
+                    <select value={roomId ?? ""} onChange={(event) => setRoomId(event.target.value || null)}>
+                      <option value="">Unassigned</option>
+                      {rooms.map((room) => (
+                        <option key={room.id} value={room.id}>
+                          {room.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <label className="choice check-line">
                   <input
                     type="checkbox"
@@ -648,16 +614,16 @@ export function AddPlantFlow({
             </form>
           )}
 
-          {(!dialog || !manual || stage === "review") && (
+          {stage === "details" && !manual && (
             <Button
               variant="secondary"
-              disabled={stage === "saving"}
               onClick={() => {
                 ++generation.current;
                 clearSuggestions();
                 setError(null);
                 setHealth(null);
-                setStage(stage === "details" && !manual ? "review" : "pick");
+                setReplacing(false);
+                setStage("review");
               }}
             >
               Back

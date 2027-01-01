@@ -13,7 +13,7 @@ import {
 import { z } from "zod";
 import { user } from "@/db/auth-schema";
 import { err, ok } from "@/lib/result";
-import { aiEnabled } from "@/lib/ai/availability";
+import { aiEnabled, routeOverride } from "@/lib/ai/availability";
 import { prepareProvider, type ProviderInput } from "@/lib/provider-input";
 import { decodeApiKey } from "@/lib/ai/providers";
 import { testCredential } from "@/lib/ai/callSites";
@@ -148,6 +148,7 @@ export async function listRouting() {
       position: providerRouting.position,
       credentialId: providerRouting.credentialId,
       model: providerRouting.model,
+      textDefault: providerCredentials.defaultModel,
       streaming: providerRouting.streaming,
     })
     .from(providerRouting)
@@ -165,7 +166,9 @@ export async function listRouting() {
   const customized = new Set(rows.filter((r) => r.userId === me).map((r) => r.callSite));
   return rows
     .filter((r) => (r.userId === me ? true : !customized.has(r.callSite)))
-    .map(({ userId: _userId, ...rest }) => rest);
+    .map(({ userId, textDefault, ...row }) => ({
+      ...row, model: routeOverride(userId, row.position, row.model, textDefault),
+    }));
 }
 
 const route = z.strictObject({

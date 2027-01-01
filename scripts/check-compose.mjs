@@ -208,7 +208,7 @@ try {
   const field = add.getByRole("textbox", { name: "Plant name", exact: true });
   await expect(field).toBeFocused();
   await field.fill("Compose fern");
-  await add.getByRole("button", { name: "Choose photo", exact: true }).click();
+  await expect(add.getByRole("button", { name: "Pick from library", exact: true })).toBeVisible();
   const [choosing] = await Promise.all([
     page.waitForEvent("filechooser"),
     add.getByRole("button", { name: "Pick from library", exact: true }).click(),

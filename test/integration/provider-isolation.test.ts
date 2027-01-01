@@ -333,6 +333,28 @@ suite("provider credential isolation", () => {
       fetch.mockRestore();
     }
   });
+  it("ignores old seeded text defaults but preserves a personal override with the same ID", async () => {
+    actAs(USER_A);
+    const shared = await seedCred({ label: RUN + "-legacy", userId: null });
+    const callSite = "diagnosePlant";
+    const route = { callSite, credentialId: shared.id, position: 0, model: shared.defaultModel } as const;
+    await db.insert(schema.providerRouting).values(route);
+    try {
+      expect((await getRoutingChain(callSite))[0].model).toBeNull();
+      expect((await listRouting()).find((row) => row.credentialId === shared.id)?.model).toBeNull();
+      expect(
+        (await setRouting({ callSite, entries: [{ credentialId: shared.id, model: shared.defaultModel }] }))
+          .ok,
+      ).toBe(true);
+      expect((await getRoutingChain(callSite))[0].model).toBe(shared.defaultModel);
+      expect((await listRouting()).find((row) => row.credentialId === shared.id)?.model).toBe(
+        shared.defaultModel,
+      );
+    } finally {
+      await db.delete(schema.providerCredentials).where(eq(schema.providerCredentials.id, shared.id));
+    }
+  });
+
   it("atomically replaces ordered routes and keeps the old routing on invalid edits", async () => {
     actAs(USER_A);
     const one = await seedCred({ userId: USER_A, label: RUN + "-one" });

@@ -78,7 +78,7 @@ async function seedDefaultRoutingIfMissing(db: SeedConnection): Promise<void> {
       callSite: cs,
       position: 0,
       credentialId: cred.id,
-      model: cred.defaultModel,
+      model: null,
       streaming: true,
     })),
   );

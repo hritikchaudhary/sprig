@@ -205,7 +205,7 @@ export function PlantPhotos({ plant, photos }: { plant: Plant; photos: Photo[] }
               className="photo"
             >
               <BlurhashImage
-                src={imageUrl(plant.id, p.id, "card")}
+                src={imageUrl(plant.id, p.id, "thumb")}
                 blurhash={p.blurhash}
                 alt={plant.nickname}
                 className="h-full w-full"

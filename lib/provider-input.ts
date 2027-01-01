@@ -47,7 +47,8 @@ export async function prepareProvider(input: ProviderInput, existing?: ProviderC
     label,
     baseUrl,
     defaultModel: defaultModel || meta.defaultModel,
-    visionModel: visionModel || meta.defaultVisionModel || null,
+    // An explicit blank follows the text model, including after later edits.
+    visionModel: (visionModel ?? meta.defaultVisionModel) || null,
     apiKeyCiphertext: encoded?.ciphertext ?? existing?.apiKeyCiphertext ?? null,
     apiKeyIv: encoded?.iv ?? existing?.apiKeyIv ?? null,
     apiKeyTag: encoded?.tag ?? existing?.apiKeyTag ?? null,

@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useHydrated } from "@/lib/use-hydrated";
-import { useRouter } from "next/navigation";
 import { ArrowRight, Check, Pencil, Plus, X, ChevronDown, Settings2 } from "lucide-react";
 import { SprigWordmark } from "@/components/ui/SprigMark";
 import { Button } from "@/components/ui/Button";
@@ -72,7 +71,6 @@ export function OnboardingWizard(props: Props) {
 }
 
 function Steps({ configured, scope }: Props) {
-  const router = useRouter();
   const [saved] = useState(() => restore(scope));
   const [step, setStep] = useState<Step>((saved?.step ?? 0) as Step);
   const [pending, start] = useTransition();
@@ -112,7 +110,7 @@ function Steps({ configured, scope }: Props) {
   // provider (optional — sensible default is configured server-side)
   const [showAdvanced, setShowAdvanced] = useState(false);
   const providerForm = useProviderFields();
-  const { provider, apiKey, baseUrl, defaultModel } = providerForm.values;
+  const { provider, apiKey, baseUrl, defaultModel, visionModel } = providerForm.values;
   const addProvider = showAdvanced && (provider === "ollama-local" || !!apiKey.trim());
   const validProvider =
     addProvider && (provider !== "openai-compatible" || (!!baseUrl.trim() && !!defaultModel.trim()));
@@ -207,30 +205,33 @@ function Steps({ configured, scope }: Props) {
   // Persist everything, then route. Pass `then` for where to land — the
   // emotional payoff sends the user straight into the add-plant flow; the
   // quieter "later" path just drops them on the home garden view.
-  function finish(then: "/" | "/plants/new") {
+  function finish(then: "/" | "/plants/new", skipSetup = false) {
     if (pending || completed.current) return;
     setDestination(then);
     setError(null);
     start(async () => {
       try {
+        const enableAI = !skipSetup && !withoutAI;
+        const location = skipSetup ? null : city;
         const result = await completeOnboarding({
-          aiEnabled: !withoutAI,
-          homeCity: city?.name ?? null,
-          homeLat: city?.lat ?? null,
-          homeLon: city?.lon ?? null,
+          aiEnabled: enableAI,
+          homeCity: location?.name ?? null,
+          homeLat: location?.lat ?? null,
+          homeLon: location?.lon ?? null,
           experienceLevel: experience,
-          rooms,
+          rooms: skipSetup ? [] : rooms,
           // Only forward a provider when the advanced section was used and a
           // usable credential was actually entered. Otherwise the app keeps
           // its sensible default and the user wires this up later in Settings.
           provider:
-            !withoutAI && validProvider
+            enableAI && validProvider
               ? {
                   provider,
                   label: providerOptions.find((p) => p.value === provider)?.label ?? provider,
                   apiKey: apiKey || undefined,
                   baseUrl: baseUrl || undefined,
                   defaultModel: defaultModel || undefined,
+                  visionModel,
                 }
               : undefined,
         });
@@ -238,7 +239,9 @@ function Steps({ configured, scope }: Props) {
         completed.current = true;
         clearSetup();
         providerForm.edit({ apiKey: "" });
-        router.replace(then);
+        // Fetch the chosen page with fresh settings. Re-rendering the completed
+        // wizard first would redirect to Today and race the Add destination.
+        window.location.replace(then);
       } catch {
         setError("Could not finish. Check your settings and retry.");
       }
@@ -282,14 +285,16 @@ function Steps({ configured, scope }: Props) {
         </header>
 
         {step === 0 && (
-          <CityPicker
-            id="city"
-            label="Home city"
-            query={cityQuery}
-            choice={city}
-            onEdit={setCityQuery}
-            onChoose={setCity}
-          />
+          <fieldset disabled={pending} className="min-w-0">
+            <CityPicker
+              id="city"
+              label="Home city"
+              query={cityQuery}
+              choice={city}
+              onEdit={setCityQuery}
+              onChoose={setCity}
+            />
+          </fieldset>
         )}
 
         {step === 1 && (
@@ -515,6 +520,7 @@ function Steps({ configured, scope }: Props) {
               <Button
                 variant="ghost"
                 className="px-2"
+                disabled={pending}
                 onClick={() => {
                   setCity(null);
                   next();
@@ -540,6 +546,21 @@ function Steps({ configured, scope }: Props) {
             >
               {step === 3 ? "Enable AI" : "Continue"} <ArrowRight className="h-4 w-4" />
             </Button>
+          </div>
+        )}
+        {step === 0 && !cityQuery.trim() && (
+          <div className="mt-6 border-t border-(--line) pt-5">
+            <Button
+              className="w-full"
+              variant="secondary"
+              loading={pending}
+              onClick={() => finish("/plants/new", true)}
+            >
+              <Plus className="size-4" aria-hidden /> Skip setup and add a plant
+            </Button>
+            <p className="meta mt-2 text-center">
+              Location and AI stay off. You can set up rooms and preferences in Settings.
+            </p>
           </div>
         )}
       </div>

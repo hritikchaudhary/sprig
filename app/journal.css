@@ -1136,6 +1136,8 @@ small {
   display: block;
 }
 .choice.check-line {
+  /* Keep the label in sync with its surface when the color scheme changes. */
+  transition-property: background-color;
   justify-content: flex-start;
   cursor: pointer;
   gap: 12px;

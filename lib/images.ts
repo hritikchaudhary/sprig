@@ -3,6 +3,7 @@ import "server-only";
 import sharp from "sharp";
 import { encode as encodeBlurhash } from "blurhash";
 import { storage } from "@/lib/storage";
+import { IMAGE_SIZES, type ImageSize } from "@/lib/imagePaths";
 
 // Tuned for "Google Photos storage saver" feel — quality high enough that the
 // difference is invisible at viewing sizes, but file sizes drop ~70% vs the
@@ -18,7 +19,7 @@ const QUALITY: Record<ImageSize, number> = {
   card: 78,
   full: 82,
 };
-export type ImageSize = keyof typeof SIZES;
+
 
 export type ProcessedImage = {
   id: string;
@@ -60,7 +61,8 @@ export async function processAndStore(opts: {
 
   let fullBytes = 0;
   try {
-    for (const [name, dim] of Object.entries(SIZES) as [ImageSize, number][]) {
+    for (const name of IMAGE_SIZES) {
+      const dim = SIZES[name];
       const out = await src
         .clone()
         .resize(dim, dim, { fit: "inside", withoutEnlargement: true })
@@ -81,10 +83,6 @@ export async function processAndStore(opts: {
     await deleteImage(opts.plantId, id);
     throw error;
   }
-}
-
-export function imageUrl(plantId: string, id: string, size: ImageSize) {
-  return `/api/images/${plantId}/${id}-${size}.webp`;
 }
 
 /**
@@ -117,9 +115,11 @@ export async function deletePlantImages(plantId: string): Promise<void> {
 }
 
 export async function deleteImage(plantId: string, id: string): Promise<void> {
-  for (const size of Object.keys(SIZES) as ImageSize[]) {
-    await storage.delete(`${plantId}/${id}-${size}.webp`);
-  }
+  // All three objects are independent. Wait for every attempt before reporting partial cleanup.
+  const results = await Promise.allSettled(
+    IMAGE_SIZES.map((size) => storage.delete(`${plantId}/${id}-${size}.webp`)),
+  );
+  if (results.some((result) => result.status === "rejected")) throw Error("Image cleanup was incomplete.");
 }
 
 // Never pass an undecodable file, its original metadata or a user-controlled

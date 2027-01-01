@@ -11,7 +11,7 @@ export const PlantIdentificationSchema = z.object({
       }),
     )
     .max(3),
-  notes: z.string().nullable().describe("Optional caveats — angle, lighting, similar species"),
+  notes: z.string().nullable().default(null).describe("Optional caveats — angle, lighting, similar species"),
 });
 export type PlantIdentification = z.infer<typeof PlantIdentificationSchema>;
 

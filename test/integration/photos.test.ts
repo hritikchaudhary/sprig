@@ -77,6 +77,27 @@ describe.runIf(process.env.TEST_DATABASE_URL)("photo upload", () => {
     }
   });
 
+  it("commits removal and cleans the other sizes even if one storage delete fails", async () => {
+    const id = crypto.randomUUID();
+    await db.insert(plants).values({ id, userId: owner, nickname: "Pine" });
+    const added = await addPhoto({ plantId: id, file, setHero: true, requestId: crypto.randomUUID() });
+    if (!added.ok) throw Error(added.error);
+    expect(await storage.list(id + "/")).toHaveLength(3);
+    const remove = vi.spyOn(storage, "delete").mockRejectedValueOnce(new Error("storage down"));
+    try {
+      expect(await deletePhoto(id, added.data)).toMatchObject({
+        ok: true,
+        data: { warning: expect.stringContaining("Photo removed") },
+      });
+      expect(remove).toHaveBeenCalledTimes(3);
+      expect(await storage.list(id + "/")).toHaveLength(1);
+      expect(await db.select().from(photos).where(eq(photos.plantId, id))).toHaveLength(0);
+      expect((await db.select().from(plants).where(eq(plants.id, id)))[0].heroPhotoId).toBeNull();
+    } finally {
+      remove.mockRestore();
+    }
+  });
+
   it("saves an edit and its new cover together and protects later changes from a lost reply", async () => {
     const id = crypto.randomUUID();
     await db.insert(plants).values({ id, userId: owner, nickname: "Fig" });

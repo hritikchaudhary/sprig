@@ -53,7 +53,9 @@ For a second local installation, use a clean checkout and choose a free port, ma
 
 In setup, expand **Use my own AI provider**. You can also open **Settings → AI providers**, turn on AI and choose **Add**. The key link opens the provider’s own site. Local Ollama needs a reachable server and no key. For a custom OpenAI-compatible service, enter its base URL and use a key issued by that service. Sprig shows a direct link for recognized endpoints only.
 
-Choose a preset or press **Load models** to ask that provider for its list using the entered or saved key. The lookup does not generate content or save your settings. Select a suitable model for the work you want to do. If the service does not list models, choose **Type manually** and enter its model ID. Finish setup or save the provider to apply the choice. **Test** sends a request that the provider may bill.
+Choose a preset or press **Load models** to ask that provider for its list using the entered or saved key. The lookup does not generate content or save your settings. Both model fields use this list. Either field also accepts a typed model ID. **Test** sends a text request that the provider may bill. It cannot verify photo support.
+
+When the default model accepts images, choose **Same as default model** for **Vision model**. Otherwise choose a model that accepts images. A provider’s list can include text-only models. Check each fallback too. Save the provider, then retry identification with the selected photo. If identification fails, the photo and any typed name stay in the form for manual entry.
 
 ## Data flows
 

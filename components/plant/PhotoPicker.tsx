@@ -13,14 +13,12 @@ export type Preview = { file: File; url: string };
 export function PhotoPicker({
   onChoose,
   onError,
-  large = false,
   disabled = false,
   camera = "Take a photo",
   library = "Pick from library",
 }: {
   onChoose: (photo: Preview) => void;
   onError: (reason: string) => void;
-  large?: boolean;
   disabled?: boolean;
   camera?: string;
   library?: string;
@@ -64,10 +62,9 @@ export function PhotoPicker({
     <>
       <input hidden type="file" ref={take} accept={ACCEPT_PHOTO} capture="environment" onChange={pick} />
       <input hidden type="file" ref={choose} accept={ACCEPT_PHOTO} onChange={pick} />
-      <div className={large ? "grid gap-3" : "flex flex-wrap gap-2"}>
+      <div className="flex flex-wrap gap-2">
         <Button
           type="button"
-          size={large ? "lg" : "md"}
           disabled={!hydrated || disabled}
           onClick={() => take.current?.click()}
         >
@@ -77,7 +74,6 @@ export function PhotoPicker({
         <Button
           type="button"
           variant="secondary"
-          size={large ? "lg" : "md"}
           disabled={!hydrated || disabled}
           onClick={() => choose.current?.click()}
         >

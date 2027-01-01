@@ -1,5 +1,5 @@
 "use server";
-import { identifyPlant, suggestNicknames } from "@/lib/ai/callSites";
+import { identifyPlant, InvalidProviderReply, suggestNicknames } from "@/lib/ai/callSites";
 import { requireUserId } from "@/lib/tenant";
 import { aiBlockedReason, unavailable } from "@/lib/ai/availability";
 import { ok, err } from "@/lib/result";
@@ -45,8 +45,14 @@ export async function analyzePlantImage(formData: FormData) {
   try {
     const result = await identifyPlant({ imageBase64: vision.base64, mimeType: vision.mimeType });
     return ok({ candidates: result.candidates, notes: result.notes });
-  } catch {
-    return err(unavailable);
+  } catch (error) {
+    if (error instanceof InvalidProviderReply)
+      return err("The provider sent an unreadable identification. Retry or enter details manually.");
+    if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError"))
+      return err("Identification timed out. Retry or enter details manually.");
+    return err(
+      "Identification failed. Check the vision model in Settings → AI providers, or enter details manually.",
+    );
   }
 }
 

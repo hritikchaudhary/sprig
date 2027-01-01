@@ -12,7 +12,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { recordAuditEntry } = vi.hoisted(() => ({ recordAuditEntry: vi.fn() }));
 vi.mock("@/lib/ai/audit", () => ({ recordAuditEntry }));
 vi.mock("ai", () => ({ generateText: vi.fn(), streamText: vi.fn() }));
-import { generateText } from "ai";
+import { generateText, streamText } from "ai";
+import { modelFor } from "@/lib/ai/providers";
 
 vi.mock("@/lib/ai/providers", () => ({
   modelFor: vi.fn(() => ({ __fakeModel: true })),
@@ -27,7 +28,7 @@ vi.mock("@/lib/tenant", () => ({
 // Routing rows returned by getRoutingChain's primary query. Each test sets
 // this before invoking runWithFallback.
 let routingRows: Array<{
-  credential: { id: string; provider: string; defaultModel: string; enabled: boolean };
+  credential: { id: string; provider: string; defaultModel: string; visionModel?: string; enabled: boolean };
   model: string | null;
   streaming: boolean;
 }> = [];
@@ -58,7 +59,14 @@ vi.mock("@/lib/db", () => {
   };
 });
 
-import { extractJson, stripThinkTags, runWithFallback, generateCareProfile } from "@/lib/ai/callSites";
+import {
+  extractJson,
+  stripThinkTags,
+  runWithFallback,
+  generateCareProfile,
+  chatAboutPlant,
+  optimizeSchedule,
+} from "@/lib/ai/callSites";
 
 function cred(id: string) {
   return {
@@ -132,7 +140,66 @@ describe("extractJson", () => {
 describe("runWithFallback", () => {
   beforeEach(() => {
     routingRows = [];
-    recordAuditEntry.mockClear();
+    vi.clearAllMocks();
+  });
+
+  it.each(["identifyPlant", "diagnosePlant", "estimateLight"] as const)(
+    "uses each provider's vision model for %s and respects explicit overrides",
+    async (site) => {
+      const first = { ...cred("first"), visionModel: "photo-a" };
+      const second = { ...cred("second"), visionModel: "photo-b" };
+      routingRows = [
+        { credential: first, model: "explicit", streaming: true },
+        { credential: second, model: null, streaming: true },
+      ];
+      const exec = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ result: 1 });
+      await runWithFallback(site, null, exec);
+      expect(modelFor).toHaveBeenCalledWith(first, "explicit");
+      expect(modelFor).toHaveBeenLastCalledWith(second, "photo-b");
+      expect(recordAuditEntry.mock.calls.at(-1)?.[0].model).toBe("photo-b");
+    },
+  );
+
+  it.each([true, false])(
+    "routes chat and schedule reviews according to attached photos (%s)",
+    async (images) => {
+      const credential = { ...cred("one"), visionModel: "vision" };
+      routingRows = [{ credential, model: null, streaming: true }];
+      const expected = images ? credential.visionModel : credential.defaultModel;
+      const photo = "data:image/webp;base64,YWJj";
+      vi.mocked(streamText).mockReturnValueOnce({
+        textStream: (async function* () {
+          yield "answer";
+        })(),
+        finishReason: Promise.resolve("stop"),
+        usage: Promise.resolve({}),
+      } as unknown as ReturnType<typeof streamText>);
+      const chat = await chatAboutPlant({
+        plantId: "fern",
+        context: "plant",
+        messages: [
+          { role: "user", content: images ? [{ type: "image", image: photo }] : "Hello" },
+          { role: "user", content: "How much light?" },
+        ],
+      });
+      expect(await chat.toTextStreamResponse().text()).toBe("answer");
+      expect(modelFor).toHaveBeenLastCalledWith(credential, expected);
+      vi.mocked(generateText).mockResolvedValueOnce({
+        text: '{"rationale":"Healthy","adjustments":[]}',
+        usage: {},
+      } as unknown as Awaited<ReturnType<typeof generateText>>);
+      await optimizeSchedule({ plantId: "fern", context: "", imageDataUrls: images ? [photo] : [] });
+      expect(modelFor).toHaveBeenLastCalledWith(credential, expected);
+      await runWithFallback("suggestNicknames", null, async () => ({ result: [] }));
+      expect(modelFor).toHaveBeenLastCalledWith(credential, credential.defaultModel);
+    },
+  );
+
+  it("keeps legacy credentials without a separate vision model usable", async () => {
+    const credential = cred("legacy");
+    routingRows = [{ credential, model: null, streaming: true }];
+    await runWithFallback("identifyPlant", null, async () => ({ result: [] }));
+    expect(modelFor).toHaveBeenLastCalledWith(credential, credential.defaultModel);
   });
 
   it("short-circuits on the first successful provider", async () => {

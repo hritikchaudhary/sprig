@@ -536,7 +536,11 @@ test("offline Done needs an explicit retry and a focused Undo survives its norma
     await page.clock.fastForward(10000);
     await expect(undo).toBeFocused();
     await page.keyboard.press("Enter");
+    // Done can still be painted from the previous render. Wait for the
+    // confirmed Undo before checking the restored task and durable state.
+    await expect(page.getByText("Care restored", { exact: true }).first()).toBeVisible();
     await expect(done).toBeVisible();
+    await expect(done).toBeEnabled();
     expect(await count()).toBe(0);
   } finally {
     await dispose();

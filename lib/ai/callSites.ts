@@ -8,7 +8,7 @@ import { unscopedDb } from "@/lib/db";
 import { providerCredentials, providerRouting, type CallSite, type ProviderCredential } from "@/db/schema";
 import { chatMediaType } from "@/lib/chat-stream";
 import { modelFor } from "./providers";
-import { aiEnabled, configuredProvider } from "./availability";
+import { aiEnabled, configuredProvider, routeOverride } from "./availability";
 import { recordAuditEntry } from "./audit";
 import { requireUserId } from "@/lib/tenant";
 import {
@@ -56,6 +56,8 @@ export async function getRoutingChain(callSite: CallSite, owner?: string): Promi
       .select({
         credential: providerCredentials,
         model: providerRouting.model,
+        position: providerRouting.position,
+        owner: providerRouting.userId,
         streaming: providerRouting.streaming,
       })
       .from(providerRouting)
@@ -66,7 +68,7 @@ export async function getRoutingChain(callSite: CallSite, owner?: string): Promi
       .filter((r) => configuredProvider(r.credential))
       .map<RoutingEntry>((r) => ({
         credential: r.credential,
-        model: r.model,
+        model: routeOverride(r.owner, r.position, r.model, r.credential.defaultModel),
         streaming: r.streaming ?? true,
       }));
   };
@@ -91,6 +93,12 @@ export async function getRoutingChain(callSite: CallSite, owner?: string): Promi
   }));
 }
 
+function routedModel(entry: RoutingEntry, images: boolean) {
+  return entry.model ?? (images ? entry.credential.visionModel : null) ?? entry.credential.defaultModel;
+}
+
+export class InvalidProviderReply extends Error {}
+
 export async function runWithFallback<T>(
   callSite: CallSite,
   plantId: string | null,
@@ -99,7 +107,7 @@ export async function runWithFallback<T>(
     entry: RoutingEntry,
     signal: AbortSignal,
   ) => Promise<{ result: T; usage?: UsageHint }>,
-  options?: { owner?: string; onGenerated?: (model: string) => void },
+  options?: { owner?: string; images?: boolean; onGenerated?: (model: string) => void },
 ): Promise<T> {
   const userId = options?.owner ?? (await requireUserId());
   const chain = await getRoutingChain(callSite, userId);
@@ -110,14 +118,15 @@ export async function runWithFallback<T>(
   // One deadline covers the entire chain. Automatic species lookup is
   // best-effort and must not hold up manual entry on a stalled connection.
   const signal = AbortSignal.timeout(callSite === "generateCareProfile" ? 15_000 : 120_000);
+  const images = options?.images || callSite === "identifyPlant" || callSite === "diagnosePlant" || callSite === "estimateLight";
   let lastErr: unknown;
   for (const entry of chain) {
     signal.throwIfAborted();
     if (!(await aiEnabled(userId))) throw new Error("AI tools are turned off.");
     const startedAt = Date.now();
-    let modelLabel = entry.model ?? entry.credential.defaultModel ?? "";
+    let modelLabel = routedModel(entry, images) ?? "";
     try {
-      const model = await modelFor(entry.credential, entry.model);
+      const model = await modelFor(entry.credential, modelLabel || null);
       modelLabel = model.modelId || modelLabel;
       if (!(await aiEnabled(userId))) throw new Error("AI tools are turned off.");
       signal.throwIfAborted();
@@ -204,16 +213,19 @@ async function streamWithFallback(
   const signals = [stop.signal, AbortSignal.timeout(180_000)];
   if (opts.signal) signals.push(opts.signal);
   const signal = AbortSignal.any(signals);
+  const images = opts.messages.some(
+    ({ content }) => Array.isArray(content) && content.some((part) => part.type === "image"),
+  );
   async function* deltas() {
     for (const entry of chain) {
       if (signal.aborted || !(await aiEnabled(userId))) throw new Error("Request stopped.");
       const startedAt = Date.now();
-      let modelLabel = entry.model ?? entry.credential.defaultModel ?? "";
+      let modelLabel = routedModel(entry, images) ?? "";
       let emitted = false;
       let complete = false;
       let usage: UsageHint = {};
       try {
-        const model = await modelFor(entry.credential, entry.model);
+        const model = await modelFor(entry.credential, modelLabel || null);
         modelLabel = model.modelId || modelLabel;
         if (signal.aborted || !(await aiEnabled(userId))) throw new Error("Request stopped.");
         const stream = streamText({
@@ -400,12 +412,12 @@ Rules:
   try {
     raw = JSON.parse(cleaned);
   } catch {
-    throw new Error("The provider returned invalid JSON.");
+    throw new InvalidProviderReply("The provider returned invalid JSON.");
   }
 
   const parsed = opts.schema.safeParse(raw);
   if (!parsed.success) {
-    throw new Error("The provider returned an unexpected format.");
+    throw new InvalidProviderReply("The provider returned an unexpected format.");
   }
   return { result: parsed.data, usage: extractUsage(out.usage) };
 }
@@ -741,7 +753,7 @@ export async function optimizeSchedule(opts: {
         system: SYSTEM_OPTIMIZE,
         messages: [{ role: "user", content }],
       }),
-    { owner: opts.owner },
+    { owner: opts.owner, images: !!opts.imageDataUrls?.length },
   );
 }
 

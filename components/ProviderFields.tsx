@@ -13,6 +13,7 @@ type Initial = {
   apiKeyTail?: string | null;
   baseUrl?: string | null;
   defaultModel?: string | null;
+  visionModel?: string | null;
 };
 
 export function useProviderFields(initial: Initial = { provider: "ollama-cloud" }) {
@@ -21,9 +22,10 @@ export function useProviderFields(initial: Initial = { provider: "ollama-cloud" 
     apiKey: "",
     baseUrl: initial.baseUrl ?? "",
     defaultModel: initial.defaultModel ?? "",
+    visionModel: initial.visionModel ?? "",
   });
   const [models, setModels] = useState<string[] | null>(null);
-  const [manual, setManual] = useState(false);
+  const [manual, setManual] = useState({ defaultModel: false, visionModel: false });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const request = useRef<AbortController | null>(null);
@@ -40,8 +42,8 @@ export function useProviderFields(initial: Initial = { provider: "ollama-cloud" 
     cancel();
     if (fields.provider || fields.apiKey !== undefined || fields.baseUrl !== undefined) setModels(null);
     if (fields.provider) {
-      setManual(false);
-      setValues({ provider: fields.provider, apiKey: "", baseUrl: "", defaultModel: "" });
+      setManual({ defaultModel: false, visionModel: false });
+      setValues({ provider: fields.provider, apiKey: "", baseUrl: "", defaultModel: "", visionModel: "" });
     } else setValues((current) => ({ ...current, ...fields }));
   }
 
@@ -69,7 +71,7 @@ export function useProviderFields(initial: Initial = { provider: "ollama-cloud" 
       if (controller.signal.aborted) return;
       if (!result.ok) return setError(result.error);
       setModels(result.data);
-      setManual(false);
+      setManual({ defaultModel: false, visionModel: false });
     } catch {
       if (!controller.signal.aborted) setError("Could not load models. Retry or type one manually.");
     } finally {
@@ -110,13 +112,13 @@ export function ProviderFields({
 }) {
   const id = useId();
   const { values, models, manual, loading, storedKey } = form;
-  const focusAfterToggle = useRef(false);
+  const focusAfterToggle = useRef<string | null>(null);
   useLayoutEffect(() => {
     if (!focusAfterToggle.current) return;
-    focusAfterToggle.current = false;
-    document.getElementById(id + "-model")?.focus({ preventScroll: true });
+    document.getElementById(focusAfterToggle.current)?.focus({ preventScroll: true });
+    focusAfterToggle.current = null;
   }, [id, manual]);
-  const { provider, apiKey, baseUrl, defaultModel } = values;
+  const { provider, apiKey, baseUrl } = values;
   const meta = PROVIDER_CATALOG[provider];
   const href = keyPage(provider, baseUrl);
   const canLoad =
@@ -176,77 +178,100 @@ export function ProviderFields({
       ) : (
         <p className="text-[13px] text-(--color-ink-muted)">Local Ollama needs no API key.</p>
       )}
-      <div className="min-w-0">
-        <div className="flex items-center justify-between gap-2">
-          <Label className="mb-0" htmlFor={id + "-model"}>
-            {modelLabel}
-          </Label>
-          <button
-            type="button"
-            className={link}
-            onClick={form.load}
-            disabled={disabled || loading || !canLoad}
-            aria-busy={loading}
-          >
-            {loading ? "Loading…" : models ? "Reload models" : "Load models"}
-          </button>
-        </div>
-        {manual ? (
-          <Input
-            id={id + "-model"}
-            value={defaultModel}
-            autoCapitalize="none"
-            spellCheck={false}
-            maxLength={200}
-            aria-describedby={id + "-model-hint"}
-            onChange={(event) => change({ defaultModel: event.target.value })}
-            placeholder={meta.defaultModel || "Enter a model ID"}
-          />
-        ) : (
-          <NativeSelect
-            className="h-11"
-            id={id + "-model"}
-            value={defaultModel}
-            aria-describedby={id + "-model-hint"}
-            onChange={(event) => change({ defaultModel: event.target.value })}
-          >
-            <option value="">
-              {meta.defaultModel ? "Default · " + meta.defaultModel : "Choose a model"}
-            </option>
-            {defaultModel && !options.includes(defaultModel) && (
-              <option value={defaultModel}>{defaultModel} (current)</option>
+      {(["defaultModel", "visionModel"] as const).map((field) => {
+        const vision = field === "visionModel";
+        const fieldId = id + (vision ? "-vision" : "-model");
+        const value = values[field];
+        const input = {
+          id: fieldId,
+          value,
+          "aria-describedby": fieldId + "-hint",
+          disabled,
+          onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+            change({ [field]: event.target.value }),
+        };
+        return (
+          <div className="min-w-0" key={field}>
+            <div className="flex items-center justify-between gap-2">
+              <Label className="mb-0" htmlFor={fieldId}>
+                {vision ? "Vision model" : modelLabel}
+              </Label>
+              {!vision && (
+                <button
+                  type="button"
+                  className={link}
+                  onClick={form.load}
+                  disabled={disabled || loading || !canLoad}
+                  aria-busy={loading}
+                >
+                  {loading ? "Loading…" : models ? "Reload models" : "Load models"}
+                </button>
+              )}
+            </div>
+            {manual[field] ? (
+              <Input
+                {...input}
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={200}
+                placeholder={vision ? "Same as default model" : meta.defaultModel || "Enter a model ID"}
+              />
+            ) : (
+              <NativeSelect className="h-11" {...input}>
+                <option value="">
+                  {vision
+                    ? "Same as default model"
+                    : meta.defaultModel
+                      ? "Default · " + meta.defaultModel
+                      : "Choose a model"}
+                </option>
+                {value && !options.includes(value) && <option value={value}>{value} (current)</option>}
+                {options.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </NativeSelect>
             )}
-            {options.map((value) => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
-          </NativeSelect>
-        )}
-        {form.error && (
-          <p role="alert" className="mt-1 text-sm text-(--color-warn-500)">
-            {form.error}
-          </p>
-        )}
-        <p id={id + "-model-hint"} className="mt-1 text-[13px] text-(--color-ink-muted)" aria-live="polite">
-          {models
-            ? `${models.length} available from this provider.`
-            : !canLoad
-              ? "Enter the connection details to load available models."
-              : "Load models to see what this provider offers."}
-        </p>
-        <button
-          type="button"
-          className={link}
-          onClick={() => {
-            form.cancel();
-            focusAfterToggle.current = true;
-            form.setManual(!manual);
-          }}
-        >
-          {manual ? "Choose from list" : "Type manually"}
-        </button>
-      </div>
+            {!vision && form.error && (
+              <p role="alert" className="mt-1 text-sm text-(--color-warn-500)">
+                {form.error}
+              </p>
+            )}
+            <p
+              id={fieldId + "-hint"}
+              className="mt-1 text-[13px] text-(--color-ink-muted)"
+              aria-live="polite"
+            >
+              {vision
+                ? "Choose a model that accepts photos for identification, diagnosis and other image requests."
+                : models
+                  ? `${models.length} available from this provider.`
+                  : !canLoad
+                    ? "Enter the connection details to load available models."
+                    : "Load models to see what this provider offers."}
+            </p>
+            <button
+              type="button"
+              className={link}
+              disabled={disabled}
+              onClick={() => {
+                form.cancel();
+                focusAfterToggle.current = fieldId;
+                form.setManual({ ...manual, [field]: !manual[field] });
+              }}
+            >
+              {vision
+                ? manual[field]
+                  ? "Choose vision model from list"
+                  : "Type vision model manually"
+                : manual[field]
+                  ? "Choose from list"
+                  : "Type manually"}
+            </button>
+          </div>
+        );
+      })}
     </>
   );
 }

@@ -74,6 +74,7 @@ export function ProvidersUI({
   const [routingPending, start] = useTransition();
   const [toggling, setToggling] = useState<string>();
   const opener = useRef<HTMLButtonElement>(null);
+  const addProvider = useRef<HTMLButtonElement>(null);
   const [sheetMode, setSheetMode] = useState<null | { kind: "add" } | { kind: "edit"; row: ProviderRow }>(
     null,
   );
@@ -119,6 +120,7 @@ export function ProvidersUI({
       const result = await deleteProvider(p.id);
       if (!result.ok) return toast.error(result.error);
       toast.success("Deleted");
+      addProvider.current?.focus();
     } catch {
       toast.error("Could not delete this provider. Retry.");
     } finally {
@@ -176,6 +178,7 @@ export function ProvidersUI({
           <div className="flex items-center justify-between gap-3">
             <CardTitle>Connected providers</CardTitle>
             <Button
+              ref={addProvider}
               className="shrink-0 whitespace-nowrap"
               size="sm"
               onClick={(event) => {
@@ -416,7 +419,7 @@ function ProviderSheet({
   const isEdit = mode.kind === "edit";
   const [pending, start] = useTransition();
   const form = useProviderFields(isEdit ? mode.row : undefined);
-  const { provider, apiKey, baseUrl, defaultModel } = form.values;
+  const { provider, apiKey, baseUrl, defaultModel, visionModel } = form.values;
   const loadingModels = form.loading;
   const [label, setLabel] = useState(isEdit ? mode.row.label : "Ollama Cloud");
   const [testing, setTesting] = useState(false);
@@ -439,6 +442,7 @@ function ProviderSheet({
     baseUrl: baseUrl.trim() || undefined,
     apiKey: apiKey || undefined,
     defaultModel: defaultModel.trim(),
+    visionModel: visionModel.trim(),
   };
   const credentialId = isEdit ? mode.row.id : undefined;
   async function handleTest() {
@@ -557,6 +561,7 @@ function ProviderSheet({
           >
             <p className="font-medium">{testResult.ok ? "Connection OK" : "Connection failed"}</p>
             <p className="opacity-90">{testResult.message}</p>
+            {testResult.ok && <p>This test checks text only. No photo was sent.</p>}
           </div>
         )}
 
