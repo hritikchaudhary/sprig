@@ -3,7 +3,7 @@ import { clientRequestId } from "@/lib/client-request-id";
 import { useGardenZone } from "@/components/GardenTime";
 import { gardenDate, gardenDay } from "@/lib/garden-time";
 import { useLayoutEffect, useRef, useState, useTransition, type MouseEvent, type PointerEvent } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { logCareAction, undoCare } from "@/lib/actions/plants";
 import { completeTask, undoTask } from "@/lib/actions/tasks";
@@ -57,6 +57,7 @@ export function QuickLogTile({
 }: CareTarget) {
   const zone = useGardenZone();
   const router = useRouter();
+  const pathname = usePathname();
   const confirm = useConfirm();
   const [pending, start] = useTransition();
   const [openedAt, setOpenedAt] = useState(dueAt);
@@ -329,6 +330,7 @@ export function QuickLogTile({
           )}
         </button>
         <Link
+          replace={pathname === `/plants/${plantId}`}
           className="choice"
           href={`/plants/${plantId}?tab=care#schedule-${encodeURIComponent(scheduleId)}`}
           aria-disabled={pending}

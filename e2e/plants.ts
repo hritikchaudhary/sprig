@@ -286,11 +286,9 @@ test("journal draft survives tabs and a lost response, with an idempotent retry 
     await note.fill(body);
     await tab("Photos").click();
     await expect(page).toHaveURL(/tab=photos/);
-    await page.goBack();
-    await expect(note).toHaveValue(body);
-    await page.goForward();
     await expect(tab("Photos")).toHaveAttribute("aria-selected", "true");
     await tab("Timeline").click();
+    await expect(note).toHaveValue(body);
     await page.evaluate(() => {
       const original = window.fetch;
       window.fetch = async (input, init) => {

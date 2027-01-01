@@ -176,9 +176,9 @@ function GardenFilterBar({
 // through plant tabs should return to the original row, even after resorting.
 let returnCard: { entry: string; href: string; top: number } | undefined;
 
-function currentEntry() {
+function currentEntryKey() {
   const nav = (window as Window & { navigation?: { currentEntry?: { key: string } | null } }).navigation;
-  return nav?.currentEntry?.key ?? location.href;
+  return nav?.currentEntry?.key;
 }
 
 function useGardenReturn() {
@@ -188,14 +188,21 @@ function useGardenReturn() {
       const card =
         event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a.plantcard") : null;
       if (!card) return;
-      returnCard = { entry: currentEntry(), href: card.href, top: card.getBoundingClientRect().top };
+      returnCard = {
+        entry: currentEntryKey() ?? location.href,
+        href: card.href,
+        top: card.getBoundingClientRect().top,
+      };
     }
 
     document.addEventListener("click", remember, true);
     const frame = requestAnimationFrame(() => {
-      if (!returnCard || currentEntry() !== returnCard.entry) return;
+      const key = currentEntryKey();
+      if (!returnCard || (key ?? location.href) !== returnCard.entry) return;
       const { href, top } = returnCard;
-      returnCard = undefined;
+      // Forward and Back can revisit this same entry. An unkeyed URL, however,
+      // could be a fresh visit to Garden, so only use that fallback once.
+      if (!key) returnCard = undefined;
       const card = Array.from(document.querySelectorAll<HTMLAnchorElement>("main a.plantcard")).find(
         (link) => link.href === href && link.getClientRects().length,
       );

@@ -30,7 +30,7 @@ function subscribe(onChange: () => void) {
   return () => nav?.removeEventListener("currententrychange", onChange);
 }
 
-// Skip the tabs and editor in this plant's history. A deep link or an
+// Skip earlier visits to this plant and its editor. A deep link or an
 // unrelated previous page always gets a working link back to the garden.
 function originForPlant() {
   const nav = navigationHistory();
@@ -57,7 +57,7 @@ function backHref() {
 
 export function PlantBack() {
   // A route can render before the browser publishes the corresponding
-  // history entry. Reconcile after commit and whenever a tab pushes a URL.
+  // history entry. Reconcile after commit and whenever a tab changes the URL.
   const href = useSyncExternalStore(subscribe, backHref, () => "/plants");
   const name = destinations.get(href.split(/[?#]/, 1)[0]) ?? "Garden";
   return (

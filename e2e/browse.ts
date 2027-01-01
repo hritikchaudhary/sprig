@@ -414,11 +414,26 @@ test("a hundred garden cards retain the filtered scroll position across a plant 
     await target.tap();
     await expect(page).toHaveURL("/plants/" + chosen.id);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(match + " 087");
+    const tab = (name: string) => page.getByRole("tab", { name, exact: true });
+    await expect(tab("Overview")).toHaveAttribute("aria-selected", "true");
+    await tab("Timeline").tap();
+    await expect(page).toHaveURL(/tab=timeline/);
+    await tab("Care").tap();
+    await expect(page).toHaveURL(/tab=care/);
     await page.goBack();
     await expect(page).toHaveURL(url);
     await expect(target).toBeFocused();
     await expect(target).toBeInViewport({ ratio: 1 });
     await expect.poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - y)).toBeLessThan(4);
+    await page.goForward();
+    await expect(page).toHaveURL("/plants/" + chosen.id + "?tab=care");
+    await expect(tab("Care")).toHaveAttribute("aria-selected", "true");
+    await tab("Care").press("ArrowRight");
+    await expect(tab("Photos")).toBeFocused();
+    await expect(page).toHaveURL(/tab=photos/);
+    await page.goBack();
+    await expect(page).toHaveURL(url);
+    await expect(target).toBeFocused();
   } finally {
     await fixture.dispose();
   }
@@ -452,6 +467,38 @@ test("Back to Garden rechecks the history entry after the detail route mounts", 
     await back.press("Enter");
     await expect(page).toHaveURL(url);
     await expect(card).toBeFocused();
+  } finally {
+    await fixture.dispose();
+  }
+});
+
+test("Care shortcuts replace the plant view and preserve the previous page", async ({ page }) => {
+  const fixture = await fixtureGarden(page, { name: "Basil" });
+  const url = "/plants?q=Basil";
+  const card = page.getByRole("link", { name: /Basil 1/ });
+  const care = page.getByRole("tab", { name: "Care", exact: true });
+  try {
+    await page.goto(url);
+    for (const viaMenu of [false, true]) {
+      await card.click();
+      if (viaMenu) {
+        await button(page, "More actions for water on Basil 1").click();
+        await page.getByRole("link", { name: "Edit task" }).click();
+      } else {
+        await page.locator('a.plantref[href*="?tab=care#schedule-"]').press("Enter");
+      }
+      await expect(page).toHaveURL(/tab=care#schedule-/);
+      await expect(care).toHaveAttribute("aria-selected", "true");
+      await page.goBack();
+      await expect(page).toHaveURL(url);
+      await expect(card).toBeFocused();
+    }
+    await page.goto("/");
+    await button(page, "More actions for water on Basil 1").click();
+    await page.getByRole("link", { name: "Edit task" }).click();
+    await expect(care).toHaveAttribute("aria-selected", "true");
+    await page.goBack();
+    await expect(page).toHaveURL("/");
   } finally {
     await fixture.dispose();
   }

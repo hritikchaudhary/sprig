@@ -12,7 +12,8 @@ export function showPlantTab(next: PlantTab, anchor?: string) {
   if (url.searchParams.get("tab") === next && url.hash === (anchor ? "#" + anchor : "")) return;
   url.searchParams.set("tab", next);
   url.hash = anchor ?? "";
-  window.history.pushState(null, "", url);
+  // Keep the selected panel shareable while Back leaves the plant in one step.
+  window.history.replaceState(null, "", url);
 }
 
 export function PlantTabs({ children }: { children: ReactNode }) {

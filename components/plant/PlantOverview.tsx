@@ -70,6 +70,7 @@ export function PlantOverview({
                 return (
                   <li key={s.id} className="task singletask">
                     <Link
+                      replace
                       className="plantref"
                       href={`/plants/${plant.id}?tab=care#schedule-${encodeURIComponent(s.id)}`}
                     >
@@ -106,7 +107,7 @@ export function PlantOverview({
           ) : (
             <p className="muted">
               {schedules.length ? "All schedules are paused." : "No active schedules yet."}{" "}
-              <Link className="underline" href={`/plants/${plant.id}?tab=care`}>
+              <Link replace className="underline" href={`/plants/${plant.id}?tab=care`}>
                 {schedules.length ? "Review schedules" : "Set a schedule"}
               </Link>
             </p>
