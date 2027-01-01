@@ -22,6 +22,7 @@ export function AccountForm({ socials, create = false }: { socials: SocialProvid
   const target = returnPath(params.get("redirect"));
   const [active, setActive] = useState<SocialProvider | "email" | null>(null);
   const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [invalid, setInvalid] = useState<Record<string, string>>({});
   const hydrated = useHydrated();
   const busy = !hydrated || active !== null;
@@ -39,6 +40,7 @@ export function AccountForm({ socials, create = false }: { socials: SocialProvid
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
+    setShowPassword(false);
     const form = event.currentTarget;
     const data = new FormData(form);
     const name = String(data.get("name") ?? "").trim();
@@ -118,10 +120,24 @@ export function AccountForm({ socials, create = false }: { socials: SocialProvid
               <noscript>Enable JavaScript to use your Sprig account.</noscript>
               {fields.map(({ id, label, type, complete }) => (
                 <div key={id}>
-                  <Label htmlFor={id}>{label}</Label>
+                  <div className="between">
+                    <Label htmlFor={id}>{label}</Label>
+                    {id === "password" && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="link"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        aria-controls={id}
+                        onClick={() => setShowPassword(!showPassword)}
+                      >
+                        {showPassword ? "Hide" : "Show"}
+                      </button>
+                    )}
+                  </div>
                   <Input
                     id={id}
-                    type={type}
+                    type={id === "password" && showPassword ? "text" : type}
                     name={id}
                     required
                     autoComplete={complete}

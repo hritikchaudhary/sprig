@@ -11,8 +11,8 @@ import { useToast } from "@/components/ui/Toaster";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { ArrowDown, ArrowUp, Check, ChevronDown, Pencil, Plus, Trash, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ProviderFields, useProviderFields } from "@/components/ProviderFields";
-import { providerOptions } from "@/lib/ai/catalog";
+import { ProviderFields, ProviderSelect, useProviderFields } from "@/components/ProviderFields";
+import { featureNames, providerOptions } from "@/lib/ai/catalog";
 import { AutoTuningCard } from "@/components/settings/AutoTuningCard";
 import {
   createProvider,
@@ -23,18 +23,6 @@ import {
   updateProvider,
 } from "@/lib/actions/providers";
 import type { CallSite, ProviderType, Settings } from "@/db/schema";
-
-const CALL_SITES: CallSite[] = [
-  "identifyPlant",
-  "chatAboutPlant",
-  "diagnosePlant",
-  "generateCareProfile",
-  "generateCareGuide",
-  "optimizeSchedule",
-  "estimateLight",
-  "suggestNicknames",
-  "recommendPlants",
-];
 
 type ProviderRow = {
   id: string;
@@ -84,7 +72,7 @@ export function ProvidersUI({
   // the entire async resolves — which is exactly the bug we're fixing.
   const [testing, setTesting] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
-  // Routing matrix is advanced + rarely needed — collapsed by default, below
+  // Provider order is advanced and rarely needed. Keep it collapsed below
   // the auto-tuning card. Same behavior on desktop and mobile (one component).
   const [routingOpen, setRoutingOpen] = useState(false);
 
@@ -108,7 +96,7 @@ export function ProvidersUI({
       description: `Disconnects this ${p.shared ? "shared" : "personal"} provider. This affects ${
         routing
           .filter((r) => r.credentialId === p.id)
-          .map((r) => r.callSite)
+          .map((r) => featureNames[r.callSite as CallSite] ?? r.callSite)
           .join(", ") || "automatic fallback"
       }. Remaining enabled providers may be used.`,
       confirmLabel: "Delete",
@@ -143,7 +131,6 @@ export function ProvidersUI({
   }
 
   const initialRouting: Record<string, RoutingRow[]> = {};
-  for (const cs of CALL_SITES) initialRouting[cs] = [];
   for (const r of routing) (initialRouting[r.callSite] = initialRouting[r.callSite] ?? []).push(r);
   for (const key of Object.keys(initialRouting)) initialRouting[key]!.sort((a, b) => a.position - b.position);
 
@@ -276,7 +263,7 @@ export function ProvidersUI({
         >
           <span className="min-w-0">
             <span className="block text-[17px] font-semibold tracking-tight text-(--color-ink)">
-              Routing matrix{" "}
+              Provider order by feature{" "}
               <span className="text-[12px] font-medium text-(--color-ink-muted)">· Advanced</span>
             </span>
             <span className="mt-0.5 block text-[12px] text-(--color-ink-muted)">
@@ -294,43 +281,57 @@ export function ProvidersUI({
         {routingOpen && (
           <CardBody id="routing-matrix-body" className="space-y-4 border-t border-(--color-border)">
             <p role="status">{routingPending ? "Saving order…" : routingError}</p>
-            {CALL_SITES.map((cs) => {
+            {(Object.keys(featureNames) as CallSite[]).map((cs) => {
               const entries = localRouting[cs] ?? [];
+              const name = featureNames[cs];
+              const available = providers.filter(
+                (p) => p.enabled && !entries.some((e) => e.credentialId === p.id),
+              );
+              function add(credentialId: string) {
+                if (!credentialId) return;
+                saveRoute(cs, [
+                  ...entries,
+                  {
+                    id: clientRequestId(),
+                    callSite: cs,
+                    position: entries.length,
+                    credentialId,
+                    model: null,
+                    streaming: true,
+                  },
+                ]);
+              }
               return (
                 <div key={cs}>
                   <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
-                    <p className="text-[14px] font-semibold tracking-tight">{cs}</p>
-                    <NativeSelect
-                      aria-label={`Add fallback for ${cs}`}
-                      disabled={routingPending}
-                      onChange={(e) => {
-                        const credentialId = e.target.value;
-                        if (!credentialId) return;
-                        const next = [
-                          ...entries,
-                          {
-                            id: clientRequestId(),
-                            callSite: cs,
-                            position: entries.length,
-                            credentialId,
-                            model: null,
-                            streaming: true,
-                          } as RoutingRow,
-                        ];
-                        e.target.value = "";
-                        saveRoute(cs, next);
-                      }}
-                      className="h-11 w-auto pl-2"
-                    >
-                      <option value="">+ Add provider</option>
-                      {providers
-                        .filter((p) => p.enabled && !entries.some((e) => e.credentialId === p.id))
-                        .map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.label}
-                          </option>
-                        ))}
-                    </NativeSelect>
+                    <p className="text-[14px] font-semibold tracking-tight">{name}</p>
+                    {available.length === 1 ? (
+                      <button
+                        className="link max-w-full wrap-anywhere text-left"
+                        disabled={routingPending}
+                        onClick={() => add(available[0].id)}
+                        aria-label={`Add ${available[0].label} for ${name}`}
+                      >
+                        + Add {available[0].label}
+                      </button>
+                    ) : (
+                      available.length > 1 && (
+                        <NativeSelect
+                          aria-label={`Add fallback for ${name}`}
+                          disabled={routingPending}
+                          value=""
+                          onChange={(e) => add(e.target.value)}
+                          className="h-11 w-auto pl-2"
+                        >
+                          <option value="">+ Add provider</option>
+                          {available.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.label}
+                            </option>
+                          ))}
+                        </NativeSelect>
+                      )
+                    )}
                   </div>
                   {entries.length === 0 ? (
                     <p className="text-[12px] text-(--color-ink-muted)">
@@ -356,31 +357,31 @@ export function ProvidersUI({
                         return (
                           <li
                             key={e.id}
-                            className="flex items-center gap-2 rounded-(--radius-md) bg-(--color-surface-2) px-3 py-2"
+                            className="flex items-center gap-1 rounded-(--radius-md) bg-(--color-surface-2) pl-2"
                           >
                             <span className="text-[12px] text-(--color-ink-muted)">{i + 1}.</span>
-                            <span className="flex-1 truncate text-[14px]">{label}</span>
+                            <span className="min-w-0 flex-1 wrap-anywhere text-[14px]">{label}</span>
                             <button
                               disabled={routingPending || i === 0}
-                              aria-label={`Move ${label} up for ${cs}`}
+                              aria-label={`Move ${label} up for ${name}`}
                               onClick={() => move(-1)}
-                              className="p-2 disabled:opacity-40"
+                              className="icon disabled:opacity-40"
                             >
                               <ArrowUp className="h-3.5 w-3.5" />
                             </button>
                             <button
                               disabled={routingPending || i === entries.length - 1}
-                              aria-label={`Move ${label} down for ${cs}`}
+                              aria-label={`Move ${label} down for ${name}`}
                               onClick={() => move(+1)}
-                              className="p-2 disabled:opacity-40"
+                              className="icon disabled:opacity-40"
                             >
                               <ArrowDown className="h-3.5 w-3.5" />
                             </button>
                             <button
                               disabled={routingPending}
-                              aria-label={`Remove ${label} from ${cs}`}
+                              aria-label={`Remove ${label} from ${name}`}
                               onClick={remove}
-                              className="p-2"
+                              className="icon"
                             >
                               <X className="h-3.5 w-3.5" />
                             </button>
@@ -507,26 +508,14 @@ function ProviderSheet({
         }}
       >
         {!isEdit && (
-          <div>
-            <Label htmlFor="provider-type">Provider</Label>
-            <NativeSelect
-              className="h-11"
-              id="provider-type"
-              value={provider}
-              onChange={(e) => {
-                const p = e.target.value as ProviderType;
-                form.edit({ provider: p });
-                clearTestResult();
-                setLabel(providerOptions.find((x) => x.value === p)?.label ?? p);
-              }}
-            >
-              {providerOptions.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
+          <ProviderSelect
+            value={provider}
+            onChange={(provider) => {
+              form.edit({ provider });
+              clearTestResult();
+              setLabel(providerOptions.find((p) => p.value === provider)?.label ?? provider);
+            }}
+          />
         )}
 
         <div>

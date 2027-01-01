@@ -3,9 +3,31 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { Input, Label, NativeSelect } from "@/components/ui/Field";
-import { keyPage, PROVIDER_CATALOG } from "@/lib/ai/catalog";
+import { keyPage, PROVIDER_CATALOG, providerOptions } from "@/lib/ai/catalog";
 import type { Result } from "@/lib/result";
 import type { ProviderType } from "@/db/schema";
+
+export function ProviderSelect({
+  value,
+  onChange,
+}: {
+  value: ProviderType;
+  onChange: (value: ProviderType) => void;
+}) {
+  const id = useId();
+  return (
+    <div>
+      <Label htmlFor={id}>Provider</Label>
+      <NativeSelect id={id} value={value} onChange={(e) => onChange(e.target.value as ProviderType)}>
+        {providerOptions.map((p) => (
+          <option key={p.value} value={p.value}>
+            {p.label}
+          </option>
+        ))}
+      </NativeSelect>
+    </div>
+  );
+}
 
 type Initial = {
   provider: ProviderType;
@@ -208,7 +230,7 @@ export function ProviderFields({
                 </button>
               )}
             </div>
-            {manual[field] ? (
+            {!options.length || manual[field] ? (
               <Input
                 {...input}
                 autoCapitalize="none"
@@ -251,24 +273,26 @@ export function ProviderFields({
                     ? "Enter the connection details to load available models."
                     : "Load models to see what this provider offers."}
             </p>
-            <button
-              type="button"
-              className={link}
-              disabled={disabled}
-              onClick={() => {
-                form.cancel();
-                focusAfterToggle.current = fieldId;
-                form.setManual({ ...manual, [field]: !manual[field] });
-              }}
-            >
-              {vision
-                ? manual[field]
-                  ? "Choose vision model from list"
-                  : "Type vision model manually"
-                : manual[field]
-                  ? "Choose from list"
-                  : "Type manually"}
-            </button>
+            {options.length > 0 && (
+              <button
+                type="button"
+                className={link}
+                disabled={disabled}
+                onClick={() => {
+                  form.cancel();
+                  focusAfterToggle.current = fieldId;
+                  form.setManual({ ...manual, [field]: !manual[field] });
+                }}
+              >
+                {vision
+                  ? manual[field]
+                    ? "Choose vision model from list"
+                    : "Type vision model manually"
+                  : manual[field]
+                    ? "Choose from list"
+                    : "Type manually"}
+              </button>
+            )}
           </div>
         );
       })}

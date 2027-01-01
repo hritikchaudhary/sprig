@@ -200,8 +200,8 @@ test("photo suggestions are deliberate and a later guide supersedes a slow reque
     await button(page, "Retry Mist guide").click();
     await expect(page.getByText("How to mist")).toBeVisible();
     await page.goto("/settings/audit");
-    await expect(page.getByText("generateCareGuide", { exact: true }).first()).toBeVisible();
-    await expect(page.getByText("diagnosePlant", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("Care guide", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("Plant diagnosis", { exact: true }).first()).toBeVisible();
     await evidence(page, info, "audit");
   } finally {
     await fixture.dispose();
@@ -305,7 +305,7 @@ test("journal draft survives tabs and a lost response, with an idempotent retry 
     await expect(page.getByRole("alert").filter({ hasText: "retry" })).toBeVisible();
     expect((await saved()).rowCount).toBe(1);
     await expect(note).toHaveValue(body);
-    await button(page, "Add note").press("Enter");
+    await note.press("Control+Enter");
     await expect(note).toHaveValue("");
     expect((await saved()).rowCount).toBe(1);
     await expect(page).toHaveURL(/tab=timeline/);
@@ -434,6 +434,11 @@ test("photo cover, full-size retry, dismissal and replacement agree in Timeline,
           .evaluate((img: HTMLImageElement) => img.naturalWidth),
       )
       .toBeGreaterThan(0);
+    await page.keyboard.press("ArrowRight");
+    const enlarged = page.getByRole("dialog").locator("img");
+    await expect(enlarged).toHaveAttribute("src", new RegExp(first + "-full.webp"));
+    await button(page, "Previous photo").tap();
+    await expect(enlarged).toHaveAttribute("src", new RegExp(second + "-full.webp"));
     await page.keyboard.press("Escape");
     await expect(view).toBeFocused();
     await button(page, "Set photo 2 as cover").click();
@@ -722,6 +727,9 @@ test("schedule editor supports temporary blanks, custom care, failed toggle and 
     ).rows;
   try {
     await page.goto(care);
+    await expect(task).not.toHaveValue("water");
+    await expect(add).toBeEnabled();
+    await task.selectOption("water");
     await expect(add).toBeDisabled();
     await expect(editor.getByText(/Already scheduled/)).toBeVisible();
     // WebKit used to collapse the native picker to 24px and offset its label.
@@ -753,6 +761,7 @@ test("schedule editor supports temporary blanks, custom care, failed toggle and 
     await expect(editor.getByText(/Every 11 days · next/)).toBeVisible();
     expect((await schedules())[0].days).toBe(11);
     await task.selectOption("repot");
+    await expect(every).toHaveValue("90");
     await every.fill("5");
     await add.click();
     await expect(every).toBeFocused();

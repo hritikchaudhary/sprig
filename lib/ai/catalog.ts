@@ -1,4 +1,4 @@
-import type { ProviderType } from "@/db/schema";
+import type { CallSite, ProviderType } from "@/db/schema";
 
 // Public defaults used by both the server and the provider form. Never include credentials.
 export type ProviderMeta = {
@@ -108,3 +108,15 @@ export function keyPage(provider: ProviderType, baseUrl: string) {
   if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) return;
   return keyPages.get(url.origin);
 }
+
+export const featureNames: Record<CallSite, string> = {
+  identifyPlant: "Plant identification",
+  chatAboutPlant: "Plant chat",
+  diagnosePlant: "Plant diagnosis",
+  generateCareProfile: "Care profile",
+  generateCareGuide: "Care guide",
+  optimizeSchedule: "Schedule suggestions",
+  estimateLight: "Light estimate",
+  suggestNicknames: "Nickname suggestions",
+  recommendPlants: "Plant recommendations",
+};

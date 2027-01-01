@@ -47,7 +47,7 @@ function Option({
       {content}
     </Link>
   ) : (
-    <div className="option">{content}</div>
+    <label className="option cursor-pointer">{content}</label>
   );
 }
 

@@ -2,7 +2,7 @@
 
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Input, Label, NativeSelect } from "@/components/ui/Field";
-import { Switch } from "@/components/ui/Select";
+import { Switch, ToggleRow } from "@/components/ui/Select";
 import { useSettings } from "./useSettings";
 import type { Settings } from "@/db/schema";
 
@@ -21,14 +21,12 @@ export function AutoTuningCard({ settings, zone }: { settings: Settings; zone: s
       </CardHeader>
       <CardBody className="space-y-4">
         {/* Title + switch row */}
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-[15px] font-medium">Weekly auto-optimize</span>
+        <ToggleRow label="Weekly auto-optimize">
           <Switch
-            aria-label="Weekly auto-optimize"
             checked={!!draft.autoOptimizeEnabled}
             onCheckedChange={(v) => save({ autoOptimizeEnabled: v })}
           />
-        </div>
+        </ToggleRow>
 
         {/* When-to-run row, only when enabled */}
         {draft.autoOptimizeEnabled && (

@@ -51,7 +51,8 @@ test("Settings shortcuts save only confirmed choices, undo failed changes and ke
     await page.getByRole("button", { name: "Retry save" }).click();
     await expect(dark).toBeChecked();
     await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
-    await page.getByRole("switch", { name: "Start week on Monday" }).click();
+    await page.getByRole("main").getByText("Start week on Monday", { exact: true }).tap();
+    await expect(page.getByRole("switch", { name: "Start week on Monday" })).toBeChecked();
     await page.getByRole("switch", { name: "AI tools" }).click();
     await expect
       .poll(settings)

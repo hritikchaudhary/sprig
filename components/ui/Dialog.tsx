@@ -1,7 +1,7 @@
 "use client";
 import * as RD from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import { useRef, type ReactNode } from "react";
+import { useRef, type KeyboardEventHandler, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export type DialogProps = {
@@ -15,6 +15,7 @@ export type DialogProps = {
   className?: string;
   focusClose?: boolean;
   focusSelector?: string;
+  onKeyDown?: KeyboardEventHandler<HTMLDivElement>;
 };
 export function Dialog({
   open,
@@ -27,6 +28,7 @@ export function Dialog({
   busy = false,
   focusClose = false,
   focusSelector,
+  onKeyDown,
 }: DialogProps) {
   const close = useRef<HTMLButtonElement>(null);
   return (
@@ -39,6 +41,7 @@ export function Dialog({
       <RD.Portal>
         <RD.Overlay className="dialog-veil" />
         <RD.Content
+          onKeyDown={onKeyDown}
           onOpenAutoFocus={(event) => {
             const target =
               focusSelector && event.currentTarget instanceof HTMLElement

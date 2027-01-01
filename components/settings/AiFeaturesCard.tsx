@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Switch } from "@/components/ui/Select";
+import { Switch, ToggleRow } from "@/components/ui/Select";
 import { updateSettings } from "@/lib/actions/settings";
 import { useToast } from "@/components/ui/Toaster";
 import type { Settings } from "@/db/schema";
@@ -26,10 +26,8 @@ export function AiFeaturesCard({ settings }: { settings: Settings | null }) {
         </p>
       </CardHeader>
       <CardBody>
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-[15px] font-medium">Enable AI tools</span>
+        <ToggleRow label="Enable AI tools">
           <Switch
-            aria-label="Enable AI tools"
             disabled={pending}
             checked={enabled}
             onCheckedChange={(v) => {
@@ -44,7 +42,7 @@ export function AiFeaturesCard({ settings }: { settings: Settings | null }) {
               });
             }}
           />
-        </div>
+        </ToggleRow>
       </CardBody>
     </Card>
   );

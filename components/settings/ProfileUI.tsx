@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { Switch } from "@/components/ui/Select";
+import { Switch, ToggleRow } from "@/components/ui/Select";
 import { Check } from "lucide-react";
 import { useSettings, useTheme } from "./useSettings";
 import { CityPicker } from "@/components/CityPicker";
@@ -196,19 +196,12 @@ export function ProfileUI({ settings }: { settings: Settings }) {
               ))}
             </div>
           </fieldset>
-          <div className="flex items-center justify-between gap-3 border-t border-(--color-border) pt-3">
-            <div>
-              <p className="text-[14px] font-medium">Pet safety</p>
-              <p className="text-[12px] text-(--color-ink-muted)">
-                Toxicity flags on cards, the Safety badge, and the garden filter.
-              </p>
-            </div>
-            <Switch
-              checked={draft.petSafety ?? true}
-              aria-label="Pet safety"
-              onCheckedChange={(v) => save({ petSafety: v })}
-            />
-          </div>
+          <ToggleRow
+            label="Pet safety"
+            description="Show toxicity flags on cards, the Safety badge and the garden filter."
+          >
+            <Switch checked={draft.petSafety ?? true} onCheckedChange={(v) => save({ petSafety: v })} />
+          </ToggleRow>
         </CardBody>
       </Card>
 

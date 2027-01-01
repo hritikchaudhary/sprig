@@ -86,6 +86,18 @@ test("finder filters persisted plants by name, room and species, excludes archiv
     const results = dialog.getByRole("link");
     await expect(results).toHaveCount(2);
 
+    await search.fill("missing");
+    await dialog.getByRole("button", { name: "Clear search" }).tap();
+    await expect(search).toBeFocused();
+    await expect(results).toHaveCount(2);
+    await search.press("ArrowDown");
+    await expect(results.first()).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(results.last()).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(results.first()).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(search).toBeFocused();
     await search.fill("silver");
     await expect(results).toHaveCount(1);
     await expect(results.first()).toContainText("Silver pothos");
@@ -108,6 +120,13 @@ test("finder filters persisted plants by name, room and species, excludes archiv
     await search.press("Enter");
     await expect(page).toHaveURL(new RegExp("/plants/" + fixture.ids[0] + "$"));
     await expect(page.getByRole("heading", { name: "Silver pothos" })).toBeVisible();
+    await page.keyboard.press("Control+k");
+    await expect(results).toHaveCount(2);
+    const href = await results.last().getAttribute("href");
+    await search.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(href!);
   } finally {
     await fixture.db.query("DELETE FROM species WHERE id=ANY($1)", [speciesIds]);
     await fixture.db.query("DELETE FROM rooms WHERE id=$1", [roomId]);

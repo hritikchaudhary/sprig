@@ -5,13 +5,12 @@ import { ArrowRight, Check, Pencil, Plus, X, ChevronDown, Settings2 } from "luci
 import { SprigWordmark } from "@/components/ui/SprigMark";
 import { Button } from "@/components/ui/Button";
 import { Input, Label } from "@/components/ui/Field";
-import { Select } from "@/components/ui/Select";
 import { completeOnboarding } from "@/lib/actions/onboarding";
 import { clearSetup, setupKey } from "@/lib/setup-session";
 import { z } from "zod";
 import { cn } from "@/lib/utils";
 
-import { ProviderFields, useProviderFields } from "@/components/ProviderFields";
+import { ProviderFields, ProviderSelect, useProviderFields } from "@/components/ProviderFields";
 import { providerOptions } from "@/lib/ai/catalog";
 import { CityPicker } from "@/components/CityPicker";
 import type { CityChoice } from "@/lib/location";
@@ -453,20 +452,7 @@ function Steps({ configured, scope }: Props) {
 
             {showAdvanced && (
               <div className="space-y-4 rounded-(--radius-lg) bg-(--color-surface) hairline p-4">
-                <div>
-                  <Label htmlFor="provider">Provider</Label>
-                  <Select
-                    id="provider"
-                    aria-label="Provider"
-                    value={provider}
-                    onValueChange={(v) => {
-                      const selected = providerOptions.find((p) => p.value === v);
-                      if (selected && selected.value !== provider)
-                        providerForm.edit({ provider: selected.value });
-                    }}
-                    items={providerOptions}
-                  />
-                </div>
+                <ProviderSelect value={provider} onChange={(provider) => providerForm.edit({ provider })} />
                 <ProviderFields form={providerForm} modelLabel="Default model" />
                 <p className="text-[13px] text-(--color-ink-muted)">
                   Saved with onboarding. You can change or remove it later in Settings.

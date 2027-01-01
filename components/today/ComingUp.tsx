@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { PlantPhoto, type PhotoPlant } from "@/components/plant/PlantPhoto";
 import { Glyph } from "@/components/ui/Glyph";
 import type { TaskType } from "@/db/schema";
@@ -19,11 +18,11 @@ export type PreviewDay = {
 };
 
 export function ComingUp({ days, count, primary }: { days: PreviewDay[]; count: number; primary: boolean }) {
-  const router = useRouter();
-  const [peek, setPeek] = useState(0);
-  const selected = days[peek] ?? days[0];
+  const [peek, setPeek] = useState<number | null>(null);
+  const dayButton = useRef<HTMLButtonElement>(null);
+  const selected = days[peek ?? 0];
   const href = `/calendar?m=${selected.date.slice(0, 7)}&d=${selected.date}`;
-  const groups = peek ? [selected] : days.filter((day) => day.items.length).slice(0, 2);
+  const groups = peek !== null ? [selected] : days.filter((day) => day.items.length).slice(0, 2);
   return (
     <aside className="upcoming" aria-label="Upcoming care">
       <div className="between">
@@ -46,16 +45,14 @@ export function ComingUp({ days, count, primary }: { days: PreviewDay[]; count: 
           return (
             <button
               key={day.date}
+              ref={peek === i ? dayButton : undefined}
               type="button"
               className={tasks ? "" : "vacant"}
               aria-label={name}
               title={name}
               aria-current={i === 0 ? "date" : undefined}
               aria-pressed={i === peek}
-              onClick={() => {
-                if (!i && !peek) router.push(href);
-                else setPeek(i === peek ? 0 : i);
-              }}
+              onClick={() => setPeek(i === peek ? null : i)}
             >
               {content}
             </button>
@@ -63,23 +60,33 @@ export function ComingUp({ days, count, primary }: { days: PreviewDay[]; count: 
         })}
       </div>
       <span className="sr-only" role="status">
-        {peek ? selected.name + " selected" : "Upcoming days"}
+        {peek !== null ? selected.name + " selected" : "Upcoming days"}
       </span>
       {groups.length ? (
         groups.map((day) => (
           <div key={day.date}>
             <div className="avtitle between">
               <time dateTime={day.date}>
-                {day.label}
-                {primary && <span> · {day.relative}</span>}
+                {peek === 0 ? "Today" : day.label}
+                {primary && peek !== 0 && <span> · {day.relative}</span>}
               </time>
-              {!!peek && (
-                <button className="link" onClick={() => setPeek(0)}>
+              {peek !== null && (
+                <button
+                  className="link"
+                  onClick={() => {
+                    dayButton.current?.focus();
+                    setPeek(null);
+                  }}
+                >
                   Show all
                 </button>
               )}
             </div>
-            {day.items.length ? (
+            {peek === 0 && count ? (
+              <a href="#caretitle" className="link">
+                View today’s care ({count})
+              </a>
+            ) : day.items.length ? (
               day.items.map(({ plant, id, room, type, label }) => (
                 <Link key={id} href={`/plants/${plant.id}`} className="mini">
                   <PlantPhoto plant={plant} />
@@ -107,7 +114,7 @@ export function ComingUp({ days, count, primary }: { days: PreviewDay[]; count: 
           <p>No upcoming tasks.</p>
         </div>
       )}
-      {!!peek && (
+      {peek !== null && (
         <Link className="link" href={href}>
           Open day in Calendar
         </Link>

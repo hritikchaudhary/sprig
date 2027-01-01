@@ -24,7 +24,7 @@ const VARIANTS: Record<Variant, string> = {
 };
 
 const SIZES: Record<Size, string> = {
-  sm: "min-h-10 py-2 px-4 text-[14px] rounded-full gap-1.5",
+  sm: "min-h-11 py-2 px-4 text-[14px] rounded-full gap-1.5",
   md: "min-h-11 py-2 px-[18px] text-[15px] rounded-full gap-2",
   lg: "min-h-12 py-2 px-6 text-[16px] rounded-full gap-2",
   icon: "size-11 rounded-full grid place-items-center",
@@ -66,7 +66,7 @@ export const Button = forwardRef<HTMLButtonElement, Props>(function Button(
         <>
           {/* Keep the label readable at its natural width while busy. */}
           <span className={cn("inline-flex items-center justify-center", SIZE_GAP[size])}>{children}</span>
-          <Loader2 className="absolute bottom-0.5 size-2 animate-spin" aria-hidden />
+          <Loader2 className="absolute bottom-0.5 size-2.5 animate-spin" aria-hidden />
         </>
       ) : (
         children

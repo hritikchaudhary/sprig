@@ -55,7 +55,12 @@ test("multi-user sign-up, protected route and sign-out", async ({ page }, info) 
   expect(new URL(page.url()).searchParams.get("redirect")).toBe("/plants");
   await page.getByLabel("Name", { exact: true }).fill("Test gardener");
   await page.getByLabel("Email", { exact: true }).fill(randomUUID() + "@example.test");
-  await page.getByLabel("Password", { exact: true }).fill(randomUUID());
+  const password = page.getByLabel("Password", { exact: true });
+  await password.fill(randomUUID());
+  await page.getByRole("button", { name: "Show password" }).tap();
+  await expect(password).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Hide password" }).press("Enter");
+  await expect(password).toHaveAttribute("type", "password");
   await page.getByRole("button", { name: "Create account" }).click();
   // Following Create account from a protected URL preserves its destination.
   // Entering Today still opens setup. Direct sign-up is covered below.

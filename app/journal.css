@@ -498,6 +498,9 @@ small {
 .week button strong {
   font-size: 1rem;
 }
+.week button[aria-current="date"]:not([aria-pressed="true"]) {
+  box-shadow: inset 0 0 0 1px var(--leaf);
+}
 .week button[aria-pressed="true"] {
   background: var(--pine);
   color: var(--paper);

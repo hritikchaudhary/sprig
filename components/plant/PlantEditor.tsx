@@ -296,17 +296,19 @@ export function PlantEditor({
           Changing species keeps all schedules and care history. Adjust schedules in Care.
           {aiEnabled && canonicalName && " A new species name may go to your provider for care guidance."}
         </p>
-        <label className="field">
-          Room
-          <select value={roomId ?? ""} onChange={(event) => setRoomId(event.target.value || null)}>
-            <option value="">Unassigned</option>
-            {rooms.map((room) => (
-              <option key={room.id} value={room.id}>
-                {room.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        {rooms.length > 0 && (
+          <label className="field">
+            Room
+            <select value={roomId ?? ""} onChange={(event) => setRoomId(event.target.value || null)}>
+              <option value="">Unassigned</option>
+              {rooms.map((room) => (
+                <option key={room.id} value={room.id}>
+                  {room.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <div className="edit-extras">
           <details className="plant-options" open={!dialog || undefined}>
             <summary>More details</summary>

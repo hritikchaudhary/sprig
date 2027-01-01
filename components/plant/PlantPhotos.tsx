@@ -10,12 +10,19 @@ import { Button } from "@/components/ui/Button";
 import { BlurhashImage } from "@/components/ui/BlurhashImage";
 import { imageUrl } from "@/lib/imagePaths";
 import { addPhoto, deletePhoto, setHeroPhoto } from "@/lib/actions/photos";
-import { ImagePlus, Star, Trash } from "lucide-react";
+import { useGardenZone } from "@/components/GardenTime";
+import { gardenDate } from "@/lib/garden-time";
+import { ChevronLeft, ChevronRight, ImagePlus, Star, Trash } from "lucide-react";
 
 export function PlantPhotos({ plant, photos }: { plant: Plant; photos: Photo[] }) {
   const hydrated = useHydrated();
   const confirm = useConfirm();
   const [view, setView] = useState<Photo>();
+  const zone = useGardenZone();
+  const index = view ? photos.findIndex((photo) => photo.id === view.id) : -1;
+  function step(offset: number) {
+    setView(photos[(index + offset + photos.length) % photos.length]);
+  }
   const opener = useRef<HTMLButtonElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState("");
@@ -241,7 +248,12 @@ export function PlantPhotos({ plant, photos }: { plant: Plant; photos: Photo[] }
       <Dialog
         className="photo-viewer"
         focusClose
-        open={!!view}
+        open={index >= 0}
+        onKeyDown={(event) => {
+          if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || photos.length < 2) return;
+          if (event.key === "ArrowLeft") step(-1);
+          if (event.key === "ArrowRight") step(1);
+        }}
         onOpenChange={(v) => {
           if (!v) setView(undefined);
         }}
@@ -249,12 +261,31 @@ export function PlantPhotos({ plant, photos }: { plant: Plant; photos: Photo[] }
         title={plant.nickname}
       >
         {view && (
-          <BlurhashImage
-            retryable
-            className="aspect-square w-full"
-            src={imageUrl(plant.id, view.id, "full")}
-            alt={plant.nickname}
-          />
+          <>
+            <BlurhashImage
+              key={view.id}
+              retryable
+              className="aspect-square w-full"
+              src={imageUrl(plant.id, view.id, "full")}
+              alt={plant.nickname}
+            />
+            <div className="between mt-2">
+              {photos.length > 1 && (
+                <button className="icon" aria-label="Previous photo" onClick={() => step(-1)}>
+                  <ChevronLeft size={20} />
+                </button>
+              )}
+              <span className="meta text-center" role="status">
+                {gardenDate(view.takenAt, zone)}
+                {photos.length > 1 && ` · ${index + 1} of ${photos.length}`}
+              </span>
+              {photos.length > 1 && (
+                <button className="icon" aria-label="Next photo" onClick={() => step(1)}>
+                  <ChevronRight size={20} />
+                </button>
+              )}
+            </div>
+          </>
         )}
       </Dialog>
     </div>

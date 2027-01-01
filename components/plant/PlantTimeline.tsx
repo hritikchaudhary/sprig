@@ -370,6 +370,16 @@ export function PlantTimeline({ timeline, photos, plant, schedules, preview = fa
                 ref={editor}
                 placeholder="Jot down a note about this plant…"
                 value={noteBody}
+                onKeyDown={(event) => {
+                  if (
+                    event.key === "Enter" &&
+                    (event.metaKey || event.ctrlKey) &&
+                    !event.nativeEvent.isComposing
+                  ) {
+                    event.preventDefault();
+                    if (!event.repeat) save();
+                  }
+                }}
                 aria-describedby={error ? "journal-error" : undefined}
                 onChange={(event) => {
                   setNoteBody(event.target.value);
@@ -386,7 +396,13 @@ export function PlantTimeline({ timeline, photos, plant, schedules, preview = fa
                 <p role="status" className="text-sm text-(--color-leaf-700)">
                   {status}
                 </p>
-                <Button type="submit" disabled={!noteBody.trim() || pending} loading={busy === "save"}>
+                <Button
+                  type="submit"
+                  aria-keyshortcuts="Control+Enter Meta+Enter"
+                  title="Add note (⌘ or Ctrl + Enter)"
+                  disabled={!noteBody.trim() || pending}
+                  loading={busy === "save"}
+                >
                   Add note
                 </Button>
               </div>

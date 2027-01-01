@@ -86,7 +86,7 @@ export function Sheet({
           >
             <X className="size-5" />
           </Drawer.Close>
-          <div className="overflow-y-auto px-5 pb-5">{children}</div>
+          <div className="overflow-y-auto overscroll-contain px-5 pb-5">{children}</div>
         </Drawer.Content>
       </Drawer.Portal>
     </Drawer.Root>

@@ -32,8 +32,11 @@ export function PlantCare({
 }) {
   const zone = useGardenZone();
   const taskSelect = useRef<HTMLSelectElement>(null);
-  const [newTask, setNewTask] = useState<TaskType>("water");
-  const [newInterval, setNewInterval] = useState("7");
+  const scheduled = new Set(schedules.map((s) => s.taskType));
+  const [newTask, setNewTask] = useState<TaskType>(
+    () => taskTypes.find((type) => !scheduled.has(type)) ?? "custom",
+  );
+  const [newInterval, setNewInterval] = useState(() => String(Math.max(7, intervalBounds[newTask][0])));
   const [label, setLabel] = useState("");
   const [saving, save] = useTransition();
   const [error, setError] = useState("");
@@ -146,13 +149,18 @@ export function PlantCare({
                   id="new-task"
                   value={newTask}
                   onChange={(e) => {
-                    setNewTask(e.target.value as TaskType);
+                    const next = e.target.value as TaskType;
+                    const [low, high] = intervalBounds[next];
+                    setNewTask(next);
+                    if (Number(newInterval) < low || Number(newInterval) > high)
+                      setNewInterval(String(Math.max(7, low)));
                     setError("");
                   }}
                 >
                   {taskTypes.map((t) => (
                     <option key={t} value={t}>
                       {t === "custom" ? "Custom" : taskLabels[t]}
+                      {t !== "custom" && scheduled.has(t) ? " · Scheduled" : ""}
                     </option>
                   ))}
                 </NativeSelect>

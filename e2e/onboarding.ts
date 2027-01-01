@@ -81,12 +81,10 @@ test("setup ignores late lookups, edits rooms, resumes without credentials and s
     const key = page.getByLabel("API key", { exact: true });
     const secret = randomUUID();
     await key.fill(secret);
-    await page.getByRole("combobox", { name: "Provider" }).click();
-    await page.getByRole("option", { name: /Local Ollama/ }).click();
+    await page.getByRole("combobox", { name: "Provider" }).selectOption("ollama-local");
     await expect(key).toHaveCount(0);
     await expect(page.getByLabel("Default model")).toHaveValue("");
-    await page.getByRole("combobox", { name: "Provider" }).click();
-    await page.getByRole("option", { name: /OpenAI$/ }).click();
+    await page.getByRole("combobox", { name: "Provider" }).selectOption("openai");
     expect((await key.inputValue()).length).toBe(0);
     await key.fill(secret);
     expect(
@@ -244,8 +242,7 @@ test("setup commits a typed city and a discovered model once after lookup recove
     await b(/Keep .*My courtyard.* without weather/).tap();
     for (let i = 0; i < 3; i++) await b("Continue").click();
     await b("Use my own AI provider").click();
-    await page.getByRole("combobox", { name: "Provider" }).click();
-    await page.getByRole("option", { name: "Local Ollama", exact: true }).click();
+    await page.getByRole("combobox", { name: "Provider" }).selectOption("ollama-local");
     const endpoint = page.getByLabel("Base URL", { exact: true });
     await endpoint.fill("http://127.0.0.1:11439/unavailable");
     await b("Load models").click();

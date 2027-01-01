@@ -27,6 +27,7 @@ export function TaskPlanner({
   fixed?: boolean;
   inline?: boolean;
 }) {
+  const singlePlant = fixed || plants.length === 1;
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const [busy, save] = useTransition();
@@ -107,7 +108,7 @@ export function TaskPlanner({
               event.preventDefault();
               if (lock.current || busy) return;
               const data = new FormData(event.currentTarget);
-              const plantId = fixed ? plants[0].id : String(data.get("plant"));
+              const plantId = singlePlant ? plants[0].id : String(data.get("plant"));
               const day = String(data.get("day"));
               const title = kind === "custom" ? String(data.get("title") || "").trim() : taskLabels[kind];
               if (!title) {
@@ -144,7 +145,7 @@ export function TaskPlanner({
             }}
           >
             <fieldset disabled={busy} className="min-w-0">
-              {fixed ? (
+              {singlePlant ? (
                 <p className="taskcontext row">
                   <Glyph name="garden" />
                   <strong>{plants[0].nickname}</strong>

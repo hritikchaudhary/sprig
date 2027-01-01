@@ -51,7 +51,7 @@ test("AI off, model discovery, connection tests, atomic fallback order and auto-
     await provider.selectOption("openai-compatible");
     await dialog.getByLabel("API key").fill(randomUUID());
     await url.fill("http://127.0.0.1:11439/api");
-    await button("Type manually").click();
+    await expect(model).toHaveRole("textbox");
     await model.fill("stale");
     await button("Test").click();
     await expect(dialog.getByRole("status")).toContainText("Connection failed");
@@ -100,16 +100,18 @@ test("AI off, model discovery, connection tests, atomic fallback order and auto-
     await page.keyboard.press("Escape");
     await button("Discard").click();
     await expect(dialog).toHaveCount(0);
-    await button(/Routing matrix/).click();
-    const add = page.getByRole("combobox", { name: "Add fallback for identifyPlant" });
+    await button(/Provider order by feature/).click();
+    const add = page.getByRole("combobox", { name: "Add fallback for Plant identification" });
     await add.selectOption({ label: "Leaf A" });
-    const up = button("Move Leaf A up for identifyPlant");
+    const up = button("Move Leaf A up for Plant identification");
     await expect(up).toBeDisabled();
-    await expect(add.getByRole("option", { name: "Leaf A" })).toHaveCount(0);
-    await add.selectOption({ label: "Leaf B" });
-    const down = button("Move Leaf B down for identifyPlant");
+    await expect(add).toHaveCount(0);
+    await expect(button("Add Leaf A for Plant identification")).toHaveCount(0);
+    await button("Add Leaf B for Plant identification").click();
+    await expect(add).toHaveCount(0);
+    const down = button("Move Leaf B down for Plant identification");
     await expect(down).toBeDisabled();
-    const move = button("Move Leaf B up for identifyPlant");
+    const move = button("Move Leaf B up for Plant identification");
     await expect(move).toBeEnabled();
     expect(await order()).toEqual(["Leaf A", "Leaf B"]);
     await interruptAction(page, target);
@@ -120,11 +122,11 @@ test("AI off, model discovery, connection tests, atomic fallback order and auto-
     await expect(down).toBeEnabled();
     expect(await order()).toEqual(["Leaf B", "Leaf A"]);
     await evidence(page, info, "routing");
-    await button("Remove Leaf A from identifyPlant").click();
+    await button("Remove Leaf A from Plant identification").click();
     await expect(up).toHaveCount(0);
     expect(await order()).toEqual(["Leaf B"]);
     await button("Delete Leaf B").click();
-    await expect(dialog).toContainText("identifyPlant");
+    await expect(dialog).toContainText("Plant identification");
     await button("Delete").click();
     await expect(dialog).toHaveCount(0);
     await expect(button("Delete Leaf A")).toBeVisible();
@@ -194,7 +196,7 @@ test("provider editing discards late model lists, keeps masked keys and restores
     await button("Load models").click();
     await started;
     await url.fill(origin + "/v1");
-    await button("Type manually").click();
+    await expect(model).toHaveRole("textbox");
     await model.fill("manual");
     await aborted;
     await expect(model).toHaveValue("manual");
@@ -274,10 +276,8 @@ test("provider setup and settings offer model choices and provider-specific key 
       }
       const provider = panel.getByRole("combobox", { name: "Provider", exact: true });
       const select = async (value: string, label: string) => {
-        if (setup) {
-          await provider.click();
-          await page.getByRole("option", { name: label, exact: true }).click();
-        } else await provider.selectOption(value);
+        await provider.selectOption({ label });
+        await expect(provider).toHaveValue(value);
       };
       const model = panel.getByRole("combobox", { name: setup ? "Default model" : "Model", exact: true });
       const keyLink = panel.getByRole("link", { name: /Get API key/ });

@@ -75,7 +75,7 @@ export function NotificationsUI({ settings, zone }: { settings: Settings; zone: 
               className="max-w-[180px] px-3"
             />
           </div>
-          <ToggleRow label="Weekly summary" description="Sunday 18:00 — overview of next 7 days.">
+          <ToggleRow label="Weekly summary" description="Review the next seven days on Sunday at 18:00.">
             <Switch
               checked={Boolean(draft.weeklyDigestEnabled)}
               onCheckedChange={(v) => save({ weeklyDigestEnabled: v })}

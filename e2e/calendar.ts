@@ -127,6 +127,13 @@ test("Today distinguishes empty, unscheduled, future, outdoor and due work", asy
     expect((await upcoming.boundingBox())!.x).toBeLessThan(720);
     await expect(page.getByRole("main")).toContainText("in 2 days");
     await evidence(page, info, "today-upcoming-desktop");
+    const week = page.getByRole("group", { name: "Next seven days" });
+    await week.getByRole("button").first().click();
+    await expect(page).toHaveURL("/");
+    await expect(page.getByRole("link", { name: "Open day in Calendar" })).toBeVisible();
+    await week.getByRole("button").nth(2).click();
+    await page.getByRole("button", { name: "Show all" }).click();
+    await expect(week.getByRole("button").nth(2)).toBeFocused();
     const end = new Date();
     end.setUTCHours(23, 59, 59, 999);
     await db.query("UPDATE schedules SET next_due_at=$1 WHERE plant_id=$2", [end.getTime(), ids[0]]);
@@ -186,7 +193,8 @@ test("Calendar planner protects drafts and keeps one-off dates separate from rep
     await page.goto(target);
     await newTask.press("Enter");
     await expect(planner.getByLabel("Next date")).toHaveValue("2028-02-29");
-    await planner.getByLabel("Plant").selectOption(id);
+    await expect(planner.getByRole("combobox", { name: "Plant" })).toHaveCount(0);
+    await expect(planner.getByText("Juniper 1", { exact: true })).toBeVisible();
     await planner.getByLabel("Care").selectOption("custom");
     await custom.fill("Check lower leaves");
     await evidence(page, info, "calendar-plan");
@@ -203,7 +211,8 @@ test("Calendar planner protects drafts and keeps one-off dates separate from rep
       { title: "Check lower leaves", due_at: String(Date.parse("2028-02-29T12:00Z")) },
     ]);
     await newTask.click();
-    await planner.getByLabel("Plant").selectOption(id);
+    await expect(planner.getByRole("combobox", { name: "Plant" })).toHaveCount(0);
+    await expect(planner.getByText("Juniper 1", { exact: true })).toBeVisible();
     await planner.getByRole("checkbox", { name: "Repeat this task" }).check();
     await submit.click();
     await expect(planner.getByRole("alert")).toContainText("already has a schedule");

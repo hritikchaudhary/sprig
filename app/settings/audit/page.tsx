@@ -1,7 +1,8 @@
 import { desc, eq } from "drizzle-orm";
 import { requireUserId } from "@/lib/tenant";
 import { unscopedDb as db } from "@/lib/db";
-import { auditLog } from "@/db/schema";
+import { featureNames } from "@/lib/ai/catalog";
+import { auditLog, type CallSite } from "@/db/schema";
 import { SettingsShell } from "@/components/settings/SettingsShell";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
@@ -23,13 +24,15 @@ export default async function AuditPage() {
           {rows.map((r) => (
             <li key={r.id} className="p-3">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[14px] font-medium">{r.callSite}</p>
-                <Chip tone={r.success ? "leaf" : "warn"}>{r.success ? "ok" : "fail"}</Chip>
+                <p className="text-[14px] font-medium">
+                  {featureNames[r.callSite as CallSite] ?? r.callSite}
+                </p>
+                <Chip tone={r.success ? "leaf" : "warn"}>{r.success ? "Success" : "Failed"}</Chip>
               </div>
               <p className="mt-1 text-[12px] text-(--color-ink-muted)">
                 {r.provider} · {r.model}
-                {r.latencyMs ? ` · ${r.latencyMs}ms` : ""}
-                {r.promptTokens ? ` · ${r.promptTokens}/${r.completionTokens ?? 0} tok` : ""}
+                {r.latencyMs ? ` · ${r.latencyMs} ms` : ""}
+                {r.promptTokens ? ` · ${r.promptTokens} tokens in, ${r.completionTokens ?? 0} out` : ""}
               </p>
               {r.errorMessage && (
                 <p className="mt-1 text-[12px] text-(--color-warn-500)">Provider request failed</p>
