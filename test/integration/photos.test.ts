@@ -59,7 +59,12 @@ describe.runIf(process.env.TEST_DATABASE_URL)("photo upload", () => {
       { ...photo, plantId: foreign },
       { ...photo, plantId: otherPlant },
     ]);
-    const get = vi.spyOn(storage, "get").mockResolvedValue(Buffer.from("synthetic"));
+    const storedWebp = await sharp({
+      create: { width: 32, height: 32, channels: 3, background: "#537845" },
+    })
+      .webp()
+      .toBuffer();
+    const get = vi.spyOn(storage, "get").mockResolvedValue(storedWebp);
     const context = (id: string) => getPlantPhotoDataUrls(owner, id, { max: 3 });
     try {
       await db.insert(settings).values({ userId: owner, aiEnabled: true });
@@ -70,8 +75,15 @@ describe.runIf(process.env.TEST_DATABASE_URL)("photo upload", () => {
       await db.update(settings).set({ aiEnabled: true }).where(eq(settings.userId, owner));
       expect(await context(foreign)).toEqual([]);
       expect(get).not.toHaveBeenCalled();
-      expect(await context(otherPlant)).toHaveLength(1);
+      const urls = await context(otherPlant);
+      expect(urls).toHaveLength(1);
+      expect(urls[0]).toMatch(/^data:image\/jpeg;base64,/);
+      expect(Buffer.from(urls[0].split(",")[1], "base64").subarray(0, 3)).toEqual(
+        Buffer.from([0xff, 0xd8, 0xff]),
+      );
       expect(get).toHaveBeenCalledTimes(1);
+      get.mockResolvedValue(Buffer.from("corrupt stored photo"));
+      expect(await context(otherPlant)).toEqual([]);
     } finally {
       get.mockRestore();
     }

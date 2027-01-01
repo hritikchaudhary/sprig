@@ -271,7 +271,7 @@ export function SettingsDirectory({ settings, name, rooms, archived, tags, colle
           </Option>
           <Option
             icon="note"
-            label="Audit log"
+            label="AI activity"
             detail="Your recent AI requests and outcomes."
             href="/settings/audit"
           >

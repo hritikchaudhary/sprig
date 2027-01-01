@@ -10,6 +10,7 @@ import { chatMediaType } from "@/lib/chat-stream";
 import { modelFor } from "./providers";
 import { aiEnabled, configuredProvider, routeOverride } from "./availability";
 import { recordAuditEntry } from "./audit";
+import { InvalidProviderReply, providerFailure, failureDescription, type ProviderFailure } from "./provider-failure";
 import { requireUserId } from "@/lib/tenant";
 import {
   CareGuideSchema,
@@ -97,8 +98,6 @@ function routedModel(entry: RoutingEntry, images: boolean) {
   return entry.model ?? (images ? entry.credential.visionModel : null) ?? entry.credential.defaultModel;
 }
 
-export class InvalidProviderReply extends Error {}
-
 export async function runWithFallback<T>(
   callSite: CallSite,
   plantId: string | null,
@@ -162,7 +161,7 @@ export async function runWithFallback<T>(
         credentialId: entry.credential.id,
         plantId,
         success: false,
-        errorMessage: err instanceof Error ? err.message : String(err),
+        failure: providerFailure(err),
         latencyMs: Date.now() - startedAt,
       });
     }
@@ -223,6 +222,7 @@ async function streamWithFallback(
       let modelLabel = routedModel(entry, images) ?? "";
       let emitted = false;
       let complete = false;
+      let failure: ProviderFailure | undefined;
       let usage: UsageHint = {};
       try {
         const model = await modelFor(entry.credential, modelLabel || null);
@@ -232,8 +232,8 @@ async function streamWithFallback(
           model,
           abortSignal: signal,
           maxRetries: 0,
-          onError: () => {
-            /* Record a safe failure in the audit log below. */
+          onError: ({ error }) => {
+            failure = providerFailure(error);
           },
           system: opts.system,
           messages: opts.messages,
@@ -259,7 +259,8 @@ async function streamWithFallback(
           /* A usage timestamp must not invalidate a complete answer. */
         }
         return;
-      } catch {
+      } catch (error) {
+        failure ??= providerFailure(error);
         // Never stitch together replies from different providers.
         if (emitted || signal.aborted) throw new Error("Reply interrupted.");
       } finally {
@@ -271,6 +272,7 @@ async function streamWithFallback(
           credentialId: entry.credential.id,
           plantId,
           success: complete,
+          failure,
           ...usage,
           latencyMs: Date.now() - startedAt,
         });
@@ -845,13 +847,13 @@ export async function testCredential(cred: ProviderCredential): Promise<{
     });
     return {
       ok: true,
-      message: `responded in ${Date.now() - startedAt}ms`,
+      message: `Text reply in ${Date.now() - startedAt} ms. Photos were not tested.`,
       model: cred.defaultModel ?? "(default)",
     };
-  } catch {
+  } catch (error) {
     return {
       ok: false,
-      message: "Connection failed. Check the provider, model and credentials.",
+      message: failureDescription(providerFailure(error)),
       model: cred.defaultModel ?? "(default)",
     };
   }

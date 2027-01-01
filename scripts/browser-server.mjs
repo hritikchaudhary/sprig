@@ -26,10 +26,11 @@ async function fixture(input, init) {
   const { messages, stream, model } = await new Request(input, init).json();
   const photos = messages.flatMap((message) => message.images ?? []);
   if (model === "fixture-text" && photos.length)
-    return Response.json({ error: "Synthetic private diagnostic" }, { status: 400 });
+    return Response.json({ error: "Synthetic private diagnostic does not support images" }, { status: 400 });
+  if (model === "fixture-limit") return Response.json({ error: "Synthetic private diagnostic" }, { status: 429 });
   if (model === "fixture-vision") {
-    const webp = typeof photos[0] === "string" && Buffer.from(photos[0], "base64").toString("ascii", 8, 12) === "WEBP";
-    if (!webp) return Response.json({ error: "Missing WebP" }, { status: 400 });
+    const jpeg = typeof photos[0] === "string" && Buffer.from(photos[0], "base64").subarray(0, 3).toString("hex") === "ffd8ff";
+    if (!jpeg) return Response.json({ error: "Unsupported image format" }, { status: 415 });
   }
   if (model === "fixture-invalid") return Response.json(modelResponse("private invalid reply", true));
   if (model === "fixture-empty") return Response.json(modelResponse('{"candidates":[]}', true));
@@ -195,7 +196,10 @@ globalThis.fetch = async (input, init) => {
   }
   if (url.origin === "http://127.0.0.1:11439") {
     if (url.pathname === "/api/chat") return fixture(input, init);
-    if (url.pathname === "/api/tags") return Response.json({ models: [{ name: "fixture" }, { name: "fixture-text" }, { name: "fixture-vision" }] });
+    if (url.pathname === "/api/tags") return Response.json({ models: [
+      { name: "fixture" }, { name: "fixture-text", capabilities: ["completion"] },
+      { name: "fixture-vision", capabilities: ["vision", "completion"] },
+    ] });
   }
   if (url.origin !== process.env.BETTER_AUTH_URL) return new Response(null, { status: 503 });
   return request(input, init);

@@ -2,7 +2,7 @@
 
 ## Journal artwork and fonts
 
-Sprig uses the botanical mark and decorative still life supplied with its design. Garden photographs come from the gardener. The [documentation screenshots](README.md#screenshots) use generated sample plant photographs from the supplied design reference and fictional garden records. The example photo sheet is excluded from the application.
+The Sprig project created its [botanical mark](public/sprig.svg), [decorative still life](app/images/still-life.webp) and nine sample plant images with AI. The [documentation screenshots](README.md#screenshots) show these sample images in a fictional garden. The sample photo sheet is excluded from the application. Gardeners supply their own photos.
 
 The bundled [DM Sans](app/fonts/dm-sans.txt) and [Fraunces](app/fonts/fraunces.txt) fonts are distributed under the SIL Open Font License 1.1. The linked files include the original notices and terms. Sprig serves the five typefaces locally in WOFF2 format. The conversion preserves the original glyphs, spacing and names.
 

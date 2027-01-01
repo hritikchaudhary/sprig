@@ -306,6 +306,34 @@ suite("provider credential isolation", () => {
       fetch.mockRestore();
     }
   });
+  it("separates text-only models while preserving unknown models and filtering reflected credentials", async () => {
+    actAs(USER_A);
+    const key = crypto.randomUUID();
+    const fetch = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        Response.json({
+          models: [
+            { name: "fern", capabilities: ["vision", "completion"] },
+            { name: "text", capabilities: ["completion"] },
+            { name: "custom" },
+            { name: key, capabilities: ["completion"] },
+          ],
+        }),
+      );
+    try {
+      const result = await listProviderModels({
+        provider: "ollama-cloud",
+        baseUrl: "https://192.0.2.1/api",
+        apiKey: key,
+      });
+      expect(result).toEqual({ ok: true, data: ["custom", "fern", "text"], textOnly: ["text"] });
+      expect(fetch).toHaveBeenCalledOnce();
+    } finally {
+      fetch.mockRestore();
+    }
+  });
+
   it("does not disclose upstream failures, a reflected credential, or another user's saved key", async () => {
     const id = (await seedCred({ userId: USER_B, label: RUN + "-private-discovery" })).id;
     actAs(USER_A);

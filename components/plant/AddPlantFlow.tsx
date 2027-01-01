@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Sparkles, Stethoscope } from "lucide-react";
+import { ArrowRight, ExternalLink, Sparkles, Stethoscope } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input, Label } from "@/components/ui/Field";
 import { Chip } from "@/components/ui/Chip";
@@ -349,9 +349,15 @@ export function AddPlantFlow({
       {(stage === "review" || stage === "details" || stage === "saving") && (
         <div className="space-y-4 min-w-0">
           {manual && aiReady && photo && stage === "details" && (
-            <Button variant="secondary" onClick={() => handlePhoto(photo)}>
-              Retry identification
-            </Button>
+            <div className="flex flex-wrap items-center gap-x-3">
+              <Button variant="secondary" onClick={() => handlePhoto(photo)}>
+                Retry identification
+              </Button>
+              <a className="link min-h-11" href="/settings/audit" target="_blank" rel="noopener noreferrer">
+                AI activity <ExternalLink size={15} aria-hidden />
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            </div>
           )}
           {stage === "review" && (
             <div className="space-y-3">

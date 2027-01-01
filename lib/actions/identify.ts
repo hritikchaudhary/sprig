@@ -1,5 +1,6 @@
 "use server";
-import { identifyPlant, InvalidProviderReply, suggestNicknames } from "@/lib/ai/callSites";
+import { identifyPlant, suggestNicknames } from "@/lib/ai/callSites";
+import { providerFailure, failureDescription } from "@/lib/ai/provider-failure";
 import { requireUserId } from "@/lib/tenant";
 import { aiBlockedReason, unavailable } from "@/lib/ai/availability";
 import { ok, err } from "@/lib/result";
@@ -46,13 +47,16 @@ export async function analyzePlantImage(formData: FormData) {
     const result = await identifyPlant({ imageBase64: vision.base64, mimeType: vision.mimeType });
     return ok({ candidates: result.candidates, notes: result.notes });
   } catch (error) {
-    if (error instanceof InvalidProviderReply)
+    const reason = providerFailure(error);
+    if (reason === "invalid")
       return err("The provider sent an unreadable identification. Retry or enter details manually.");
-    if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError"))
-      return err("Identification timed out. Retry or enter details manually.");
-    return err(
-      "Identification failed. Check the vision model in Settings → AI providers, or enter details manually.",
-    );
+    if (reason === "timeout") return err("Identification timed out. Retry or enter details manually.");
+    if (reason === "unknown") return err("Identification failed. Retry or enter details manually.");
+    const hint =
+      reason === "vision"
+        ? "Choose a vision model in Settings → AI providers, then retry."
+        : "You can still enter details manually.";
+    return err(failureDescription(reason) + " " + hint);
   }
 }
 

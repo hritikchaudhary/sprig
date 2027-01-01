@@ -31,6 +31,8 @@ Sprig follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sema
 
 ### Fixed
 
+- The Ollama Cloud preset uses the hosted API model name. Saved model IDs stay unchanged.
+- Photo identification shows the selected model and a safe failure reason in AI activity. Retry keeps the photo and draft. Ollama’s photo picker filters out known text-only models.
 - The task picker and interval input now align in the schedule editor, including in WebKit.
 - Saving an edit and cover photo together preserves the selected tab. A retry after a lost response reuses the uploaded photo. If a draft changed, Add and Edit keep it open and explain how to check the previous save.
 - Sign-in and registration wait for their handlers to load. The browser can no longer submit credentials in a URL while scripts are loading.

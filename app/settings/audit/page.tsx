@@ -1,6 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import { requireUserId } from "@/lib/tenant";
 import { unscopedDb as db } from "@/lib/db";
+import { failureDescription } from "@/lib/ai/provider-failure";
 import { featureNames } from "@/lib/ai/catalog";
 import { auditLog, type CallSite } from "@/db/schema";
 import { SettingsShell } from "@/components/settings/SettingsShell";
@@ -18,7 +19,7 @@ export default async function AuditPage() {
     .orderBy(desc(auditLog.createdAt))
     .limit(100);
   return (
-    <SettingsShell title="Audit log">
+    <SettingsShell title="AI activity">
       <Card>
         <ul className="divide-y divide-(--color-border)">
           {rows.map((r) => (
@@ -29,13 +30,15 @@ export default async function AuditPage() {
                 </p>
                 <Chip tone={r.success ? "leaf" : "warn"}>{r.success ? "Success" : "Failed"}</Chip>
               </div>
-              <p className="mt-1 text-[12px] text-(--color-ink-muted)">
+              <p className="mt-1 wrap-anywhere text-[12px] text-(--color-ink-muted)">
                 {r.provider} · {r.model}
                 {r.latencyMs ? ` · ${r.latencyMs} ms` : ""}
                 {r.promptTokens ? ` · ${r.promptTokens} tokens in, ${r.completionTokens ?? 0} out` : ""}
               </p>
-              {r.errorMessage && (
-                <p className="mt-1 text-[12px] text-(--color-warn-500)">Provider request failed</p>
+              {!r.success && (
+                <p className="mt-1 text-[12px] text-(--color-warn-500)">
+                  {failureDescription(r.errorMessage)}
+                </p>
               )}
               <p className="mt-1 text-[11px] text-(--color-ink-subtle)">
                 {format(new Date(r.createdAt), "yyyy-MM-dd HH:mm:ss")}

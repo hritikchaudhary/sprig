@@ -24,7 +24,6 @@ const { model, prepare } = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/tenant", () => ({ requireUserId: async () => owner, getOptionalUserId: async () => owner }));
 vi.mock("@/lib/ai/callSites", () => ({
-  InvalidProviderReply: class extends Error {},
   chatAboutPlant: model,
   diagnosePlant: model,
   estimateLight: model,
@@ -130,7 +129,30 @@ describe.runIf(process.env.TEST_DATABASE_URL)("AI permission before other work",
       ok: false, error: "Identification timed out. Retry or enter details manually.",
     });
     expect(await analyzePlantImage(form)).toEqual({
-      ok: false, error: expect.stringMatching(/^Identification failed.*vision model/),
+      ok: false, error: expect.stringMatching(/^Identification failed.*manually/),
     });
+    for (const [statusCode, reason] of [
+      [400, /rejected the request/], [422, /process the request/],
+      [401, /API key/], [404, /model or endpoint/], [413, /too large/],
+      [415, /image format/], [429, /limit/], [503, /unavailable/],
+    ] as const) {
+      model.mockRejectedValueOnce(Object.assign(new Error("private upstream detail"), { statusCode }));
+      const failed = await analyzePlantImage(form);
+      expect(failed).toEqual({ ok: false, error: expect.stringMatching(reason) });
+      expect(JSON.stringify(failed)).not.toMatch(/private upstream|vision model/);
+    }
+    model.mockRejectedValueOnce(Object.assign(new Error("This model does not support image format ABC"), {
+      statusCode: 400,
+    }));
+    expect(await analyzePlantImage(form)).toEqual({
+      ok: false, error: expect.stringMatching(/rejected the request/),
+    });
+    model.mockRejectedValueOnce(Object.assign(new Error("Bad Request"), {
+      statusCode: 400,
+      responseBody: JSON.stringify({ error: "private-model does not support images" }),
+    }));
+    const rejected = await analyzePlantImage(form);
+    expect(rejected).toEqual({ ok: false, error: expect.stringMatching(/does not accept photos.*vision model/) });
+    expect(JSON.stringify(rejected)).not.toContain("private-model");
   });
 });

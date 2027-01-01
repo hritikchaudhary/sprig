@@ -167,7 +167,8 @@ export async function listRouting() {
   return rows
     .filter((r) => (r.userId === me ? true : !customized.has(r.callSite)))
     .map(({ userId, textDefault, ...row }) => ({
-      ...row, model: routeOverride(userId, row.position, row.model, textDefault),
+      ...row,
+      model: routeOverride(userId, row.position, row.model, textDefault),
     }));
 }
 
@@ -226,9 +227,7 @@ export async function setRouting(opts: {
 
 async function probe(cred: ProviderCredential) {
   const result = await testCredential(cred);
-  return result.ok
-    ? ok({ message: result.message, model: result.model })
-    : err("Connection failed. Check the provider, key and model.");
+  return result.ok ? ok({ message: result.message, model: result.model }) : err(result.message);
 }
 
 export async function testProviderById(id: string) {
@@ -373,14 +372,33 @@ export async function listProviderModels(input: TestInput, signal?: AbortSignal)
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(12000)]) : AbortSignal.timeout(12000),
     });
     if (!res.ok) return err("Could not list models. Check the URL and key, or type a model.");
-    const models = parseModels(cred.provider, await res.json())
+    const payload = await res.json();
+    const models = parseModels(cred.provider, payload)
       .map((id) => id.trim())
       // The endpoint may be a custom gateway. Keep a reflected saved key
       // out of the server response and the browser.
       .filter((id) => id && id.length <= 200 && (!key || !id.includes(key)))
       .sort();
     if (!models.length) return err("No models found. Type a model instead.");
-    return ok([...new Set(models)]);
+    const names = [...new Set(models)];
+    // Some self-hosted servers omit capabilities. Preserve those and typed
+    // IDs. Only hide an explicitly text-only model from the photo picker.
+    if (cred.provider === "ollama-local" || cred.provider === "ollama-cloud") {
+      const textOnly = new Set<string>();
+      for (const row of payload.models) {
+        const caps = row?.capabilities;
+        if (
+          typeof row?.name === "string" &&
+          Array.isArray(caps) &&
+          caps.includes("completion") &&
+          !caps.includes("vision")
+        )
+          textOnly.add(row.name.trim());
+      }
+      const excluded = names.filter((model) => textOnly.has(model));
+      if (excluded.length) return { ok: true as const, data: names, textOnly: excluded };
+    }
+    return ok(names);
   } catch {
     return err("Model lookup failed. Retry or type a model.");
   }

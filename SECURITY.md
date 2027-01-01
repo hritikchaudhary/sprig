@@ -9,7 +9,7 @@ Sprig is pre-1.0. Security fixes are applied to the latest `main` and the most r
 ## How credentials are protected
 
 - Provider API keys (OpenAI, Anthropic, Google, OpenAI-compatible, Ollama, etc.) are **encrypted at rest** using AES-256-GCM (`lib/ai/crypto.ts`). The encryption key is supplied via the `APP_ENCRYPTION_KEY` environment variable and is **never** stored in the database.
-- Model calls, connection tests and model discovery decrypt stored keys in server memory. Sprig limits audit entries to the requesting owner and generic outcomes. Legacy unowned entries stay unassigned.
+- Model calls, connection tests and model discovery decrypt stored keys in server memory. AI activity is scoped to the requesting account. It records the feature, provider, model, timing, available usage counts and a predefined outcome. Sprig omits raw provider errors, keys, prompts and photos from these entries. Legacy unowned entries stay unassigned.
 - The cron tick checks `x-shared-secret`. Notification snooze checks a signed, expiring action bound to its owner, plant and schedule revision. Both depend on `PLANTS_SHARED_SECRET`. Protect notification content and links.
 
 Sprig runs in one of two modes (`AUTH_MODE`):

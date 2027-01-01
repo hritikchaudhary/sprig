@@ -85,28 +85,22 @@ export async function processAndStore(opts: {
   }
 }
 
-/**
- * Downscale a raw image upload to a vision-friendly WebP for an AI call —
- * WITHOUT storing it. Phone photos are 3-5MB; vision models bill by image area
- * (tiles), so sending the card-sized variant (~100-150KB at 1080px) instead of
- * the raw buffer cuts vision tokens, latency, and bandwidth with no perceptible
- * loss at the model's analysis resolution. Falls back to the original bytes if
- * sharp cannot decode the input (e.g. an exotic format) so the call still
- * proceeds.
- */
-export async function downscaleForVision(
-  input: Buffer,
-  fallbackMimeType = "image/jpeg",
-): Promise<{ base64: string; mimeType: string }> {
+/** Create a bounded, metadata-free JPEG for AI vision without changing stored photos. */
+export async function downscaleForVision(input: Buffer) {
+  if (!input.length || input.length > MAX_PHOTO_BYTES) return null;
   try {
-    const out = await sharp(input, { failOn: "none" })
+    const image = sharp(input, { limitInputPixels: 50_000_000, failOn: "error" });
+    const meta = await image.metadata();
+    if (!["jpeg", "png", "webp", "heif"].includes(meta.format ?? "")) return null;
+    const output = await image
       .rotate()
       .resize(SIZES.card, SIZES.card, { fit: "inside", withoutEnlargement: true })
-      .webp({ quality: QUALITY.card, effort: 6, smartSubsample: true })
+      .flatten({ background: { r: 255, g: 255, b: 255 } })
+      .jpeg({ quality: QUALITY.card, mozjpeg: true })
       .toBuffer();
-    return { base64: out.toString("base64"), mimeType: "image/webp" };
+    return { base64: output.toString("base64"), mimeType: "image/jpeg" };
   } catch {
-    return { base64: input.toString("base64"), mimeType: fallbackMimeType };
+    return null;
   }
 }
 
@@ -122,17 +116,12 @@ export async function deleteImage(plantId: string, id: string): Promise<void> {
   if (results.some((result) => result.status === "rejected")) throw Error("Image cleanup was incomplete.");
 }
 
-// Never pass an undecodable file, its original metadata or a user-controlled
-// MIME type to a provider. Only a locally encoded WebP can leave this helper.
-export async function visionUpload(file:File){
-  if(!validPhoto(file))return null;
-  try{
-    const input=Buffer.from(await file.arrayBuffer());
-    const image=sharp(input,{limitInputPixels:50_000_000});
-    const meta=await image.metadata();
-    if(!["jpeg","png","webp","heif"].includes(meta.format??""))return null;
-    const output=await image.rotate().resize(SIZES.card,SIZES.card,{fit:"inside",withoutEnlargement:true})
-      .webp({quality:QUALITY.card,effort:6,smartSubsample:true}).toBuffer();
-    return {base64:output.toString("base64"),mimeType:"image/webp"};
-  }catch{return null}
+// Never pass undecodable input, original metadata or a user-controlled MIME to a provider.
+export async function visionUpload(file: File) {
+  if (!validPhoto(file)) return null;
+  try {
+    return downscaleForVision(Buffer.from(await file.arrayBuffer()));
+  } catch {
+    return null;
+  }
 }

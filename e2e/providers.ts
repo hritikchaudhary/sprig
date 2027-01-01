@@ -66,6 +66,7 @@ test("AI off, model discovery, connection tests, atomic fallback order and auto-
     await dialog.getByRole("combobox", { name: "Model", exact: true }).selectOption("fixture");
     await button("Test").click();
     await expect(dialog.getByRole("status")).toContainText("Connection OK");
+    await expect(dialog.getByRole("status")).toContainText("Photos were not tested");
     await label.fill("Leaf A");
     await expect(dialog.getByText("Connection OK")).toHaveCount(0);
     await button("Type manually").click();
@@ -102,7 +103,9 @@ test("AI off, model discovery, connection tests, atomic fallback order and auto-
     await expect(dialog).toHaveCount(0);
     await button(/Provider order by feature/).click();
     const add = page.getByRole("combobox", { name: "Add fallback for Plant identification" });
-    expect(await add.evaluate((el) => parseFloat(getComputedStyle(el).paddingRight))).toBeGreaterThanOrEqual(32);
+    expect(await add.evaluate((el) => parseFloat(getComputedStyle(el).paddingRight))).toBeGreaterThanOrEqual(
+      32,
+    );
     await add.selectOption({ label: "Leaf A" });
     const up = button("Move Leaf A up for Plant identification");
     await expect(up).toBeDisabled();
@@ -333,7 +336,7 @@ test("provider setup and settings offer model choices and provider-specific key 
 
 test("vision selection survives editing and identification keeps a draft across provider failures", async ({
   page,
-}) => {
+}, info) => {
   const f = await fixtureGarden(page, { count: 0 });
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const panel = page.getByRole("dialog");
@@ -354,7 +357,12 @@ test("vision selection survives editing and identification keeps a draft across 
     await panel.getByLabel("Display label").fill("Lens");
     await button("Load models").press("Enter");
     await panel.getByLabel("Model", { exact: true }).selectOption("fixture-text");
+    await expect(vision.locator('option[value="fixture-text"]')).toHaveCount(0);
+    await expect(vision.locator('option[value="fixture"]')).toHaveCount(1);
+    await expect(panel.getByText(/does not accept photos/)).toBeVisible();
+    await evidence(page, info, "photo-models");
     await vision.selectOption("fixture-vision");
+    await expect(panel.getByText(/does not accept photos/)).toHaveCount(0);
     await panel.getByRole("button", { name: "Add", exact: true }).tap();
     await expect(panel).toHaveCount(0);
     await page.reload();
@@ -383,6 +391,7 @@ test("vision selection survives editing and identification keeps a draft across 
     const nickname = page.getByRole("textbox", { name: "Nickname", exact: true });
     await nickname.fill("Little fern");
     for (const [id, hint] of [
+      ["fixture-limit", "usage limit"],
       ["fixture-invalid", "unreadable"],
       ["fixture-empty", "No match"],
       ["fixture-vision", "Low confidence"],
@@ -393,6 +402,23 @@ test("vision selection survives editing and identification keeps a draft across 
       ]);
       await button("Retry identification").tap();
       await expect(page.getByRole("alert").filter({ hasText: hint })).toBeVisible();
+      if (id === "fixture-limit") {
+        const { rows } = await f.db.query(
+          "SELECT model, error_message FROM audit_log WHERE user_id=$1 AND call_site='identifyPlant' ORDER BY created_at DESC LIMIT 1",
+          [f.owner],
+        );
+        expect(rows).toEqual([{ model: "fixture-limit", error_message: "429" }]);
+        await expect(page.getByText("Synthetic private diagnostic")).toHaveCount(0);
+        await evidence(page, info, "identify-retry");
+        const activity = page.context().waitForEvent("page");
+        await page.getByRole("link", { name: /AI activity/ }).tap();
+        const log = await activity;
+        await expect(log.getByRole("heading", { name: "AI activity" })).toBeVisible();
+        await expect(log.getByText(/fixture-limit/)).toBeVisible();
+        await expect(log.getByText(/usage limit/)).toBeVisible();
+        await expect(log.getByText("Synthetic private diagnostic")).toHaveCount(0);
+        await log.close();
+      }
       if (id !== "fixture-vision") {
         await expect(nickname).toHaveValue("Little fern");
         await expect(page.getByRole("img", { name: "Your photo" })).toBeVisible();

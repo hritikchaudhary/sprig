@@ -34,7 +34,7 @@ export async function diagnosePlantHealth(formData: FormData) {
 
   try {
     // Downscale before the vision call — the diagnosis photo isn't stored here,
-    // so the card-sized WebP is all the model needs.
+    // so the card-sized JPEG is all the model needs.
     const vision = await visionUpload(file);
     if (!vision) return err("Choose a readable JPEG, PNG, AVIF or WebP up to 10 MB.");
     const { base64, mimeType } = vision;

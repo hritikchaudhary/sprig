@@ -1,58 +1,40 @@
 import { describe, expect, it } from "vitest";
 import sharp from "sharp";
-import { downscaleForVision } from "@/lib/images";
+import { downscaleForVision, visionUpload } from "@/lib/images";
+import { MAX_PHOTO_BYTES } from "@/lib/photo-input";
 
-// downscaleForVision shrinks a raw upload before it goes to a vision model, so
-// the AI receives a card-sized WebP instead of a multi-MB camera buffer.
-describe("downscaleForVision", () => {
-  it("downscales a large image to a card-sized WebP", async () => {
-    // 2000×1500 source — larger than the 1080 card bound on the long edge.
-    const big = await sharp({
-      create: {
-        width: 2000,
-        height: 1500,
-        channels: 3,
-        background: { r: 30, g: 130, b: 60 },
-      },
-    })
-      .jpeg()
-      .toBuffer();
-
-    const { base64, mimeType } = await downscaleForVision(big, "image/jpeg");
-    expect(mimeType).toBe("image/webp");
-
-    const out = Buffer.from(base64, "base64");
-    const meta = await sharp(out).metadata();
-    expect(meta.format).toBe("webp");
-    // Long edge clamped to the card dimension (1080).
-    expect(Math.max(meta.width ?? 0, meta.height ?? 0)).toBeLessThanOrEqual(1080);
-  });
-
-  it("does not enlarge an already-small image", async () => {
-    const small = await sharp({
-      create: {
-        width: 400,
-        height: 300,
-        channels: 3,
-        background: { r: 10, g: 10, b: 10 },
-      },
+describe("AI photo copies", () => {
+  it("sends a card-sized JPEG with transparency flattened on white", async () => {
+    const png = await sharp({
+      create: { width: 1600, height: 1200, channels: 4, background: "#00000000" },
     })
       .png()
       .toBuffer();
-
-    const { base64, mimeType } = await downscaleForVision(small, "image/png");
-    expect(mimeType).toBe("image/webp");
-    const meta = await sharp(Buffer.from(base64, "base64")).metadata();
-    expect(meta.width).toBe(400);
-    expect(meta.height).toBe(300);
+    const image = await visionUpload(new File([new Uint8Array(png)], "leaf.png", { type: "image/png" }));
+    expect(image?.mimeType).toBe("image/jpeg");
+    const output = sharp(Buffer.from(image!.base64, "base64"));
+    expect(await output.metadata()).toMatchObject({ format: "jpeg", width: 1080, height: 810 });
+    const pixel = await output.resize(1, 1).raw().toBuffer();
+    expect([...pixel].every((channel) => channel >= 245)).toBe(true);
   });
 
-  it("falls back to the original bytes + given mime when input isn't an image", async () => {
-    const notAnImage = Buffer.from("definitely not an image", "utf8");
-    const { base64, mimeType } = await downscaleForVision(notAnImage, "image/png");
-    expect(mimeType).toBe("image/png");
-    expect(Buffer.from(base64, "base64").toString("utf8")).toBe(
-      "definitely not an image",
-    );
+  it("respects orientation, strips metadata and never enlarges a small image", async () => {
+    const jpeg = await sharp({
+      create: { width: 120, height: 80, channels: 3, background: "#537845" },
+    })
+      .withMetadata({ orientation: 6 })
+      .jpeg()
+      .toBuffer();
+    const image = await downscaleForVision(jpeg);
+    const meta = await sharp(Buffer.from(image!.base64, "base64")).metadata();
+    expect(meta).toMatchObject({ width: 80, height: 120 });
+    expect(meta.exif).toBeUndefined();
+  });
+
+  it("never sends raw undecodable bytes or oversized uploads as a fallback", async () => {
+    expect(await downscaleForVision(Buffer.from("not a photo"))).toBeNull();
+    expect(await visionUpload(new File(["broken"], "leaf.png", { type: "image/png" }))).toBeNull();
+    const file = new File([new Uint8Array(MAX_PHOTO_BYTES + 1)], "big.jpg", { type: "image/jpeg" });
+    expect(await visionUpload(file)).toBeNull();
   });
 });

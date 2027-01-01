@@ -1,6 +1,7 @@
 import "server-only";
 import { unscopedDb } from "@/lib/db";
 import { auditLog } from "@/db/schema";
+import type { ProviderFailure } from "./provider-failure";
 import { captureError } from "@/lib/logger";
 
 export type AuditFields = {
@@ -11,7 +12,7 @@ export type AuditFields = {
   credentialId?: string | null;
   plantId?: string | null;
   success: boolean;
-  errorMessage?: string | null;
+  failure?: ProviderFailure;
   promptTokens?: number | null;
   completionTokens?: number | null;
   latencyMs?: number | null;
@@ -27,7 +28,7 @@ export async function recordAuditEntry(fields: AuditFields) {
       credentialId: fields.credentialId ?? null,
       plantId: fields.plantId ?? null,
       success: fields.success,
-      errorMessage: fields.success ? null : "Provider request failed",
+      errorMessage: fields.success ? null : fields.failure ?? "unknown",
       promptTokens: fields.promptTokens ?? null,
       completionTokens: fields.completionTokens ?? null,
       latencyMs: fields.latencyMs ?? null,

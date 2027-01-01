@@ -46,7 +46,7 @@ export function useProviderFields(initial: Initial = { provider: "ollama-cloud" 
     defaultModel: initial.defaultModel ?? "",
     visionModel: initial.visionModel ?? "",
   });
-  const [models, setModels] = useState<string[] | null>(null);
+  const [models, setModels] = useState<{ names: string[]; textOnly: string[] } | null>(null);
   const [manual, setManual] = useState({ defaultModel: false, visionModel: false });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -89,10 +89,10 @@ export function useProviderFields(initial: Initial = { provider: "ollama-cloud" 
           apiKey: values.apiKey || undefined,
         }),
       });
-      const result: Result<string[]> = await response.json();
+      const result: Result<string[]> & { textOnly?: string[] } = await response.json();
       if (controller.signal.aborted) return;
       if (!result.ok) return setError(result.error);
-      setModels(result.data);
+      setModels({ names: result.data, textOnly: result.textOnly ?? [] });
       setManual({ defaultModel: false, visionModel: false });
     } catch {
       if (!controller.signal.aborted) setError("Could not load models. Retry or type one manually.");
@@ -146,7 +146,9 @@ export function ProviderFields({
   const canLoad =
     (!meta.needsKey || !!apiKey.trim() || !!storedKey) && (!!meta.defaultBaseUrl || !!baseUrl.trim());
   const presets = [...new Set([meta.defaultModel, meta.defaultVisionModel].filter(Boolean))];
-  const options = models ?? presets;
+  const names = models?.names ?? presets;
+  const photoModel = values.visionModel.trim() || values.defaultModel.trim() || meta.defaultModel;
+  const textOnly = models?.textOnly.includes(photoModel);
   const change = (value: Partial<typeof values>) => {
     form.edit(value);
     onEdit?.();
@@ -203,6 +205,7 @@ export function ProviderFields({
       {(["defaultModel", "visionModel"] as const).map((field) => {
         const vision = field === "visionModel";
         const fieldId = id + (vision ? "-vision" : "-model");
+        const options = vision && models ? names.filter((name) => !models.textOnly.includes(name)) : names;
         const value = values[field];
         const input = {
           id: fieldId,
@@ -262,13 +265,20 @@ export function ProviderFields({
             )}
             <p
               id={fieldId + "-hint"}
-              className="mt-1 text-[13px] text-(--color-ink-muted)"
+              className={
+                "mt-1 text-[13px] wrap-anywhere " +
+                (vision && textOnly ? "text-(--color-warn-500)" : "text-(--color-ink-muted)")
+              }
               aria-live="polite"
             >
               {vision
-                ? "Choose a model that accepts photos for identification, diagnosis and other image requests."
+                ? textOnly
+                  ? `${photoModel} does not accept photos. Choose a vision model for identification and diagnosis.`
+                  : photoModel
+                    ? `Photos use ${photoModel} unless a feature has its own model.`
+                    : "Choose a model that accepts photos for identification and diagnosis."
                 : models
-                  ? `${models.length} available from this provider.`
+                  ? `${models.names.length} available from this provider.`
                   : !canLoad
                     ? "Enter the connection details to load available models."
                     : "Load models to see what this provider offers."}

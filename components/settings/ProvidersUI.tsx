@@ -354,13 +354,24 @@ export function ProvidersUI({
                             entries.filter((_, j) => j !== i),
                           );
                         const label = prov?.label ?? "Shared operator default";
+                        const photo =
+                          cs === "identifyPlant" || cs === "diagnosePlant" || cs === "estimateLight";
+                        const model = e.model || (photo && (prov?.visionModel || prov?.defaultModel));
                         return (
                           <li
                             key={e.id}
                             className="flex items-center gap-1 rounded-(--radius-md) bg-(--color-surface-2) pl-2"
                           >
                             <span className="text-[12px] text-(--color-ink-muted)">{i + 1}.</span>
-                            <span className="min-w-0 flex-1 wrap-anywhere text-[14px]">{label}</span>
+                            <span className="min-w-0 flex-1 wrap-anywhere text-[14px]">
+                              {label}
+                              {model && (
+                                <small className="block text-(--color-ink-muted)">
+                                  {model}
+                                  {e.model ? " · override" : ""}
+                                </small>
+                              )}
+                            </span>
                             <button
                               disabled={routingPending || i === 0}
                               aria-label={`Move ${label} up for ${name}`}
@@ -550,7 +561,6 @@ function ProviderSheet({
           >
             <p className="font-medium">{testResult.ok ? "Connection OK" : "Connection failed"}</p>
             <p className="opacity-90">{testResult.message}</p>
-            {testResult.ok && <p>This test checks text only. No photo was sent.</p>}
           </div>
         )}
 

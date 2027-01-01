@@ -14,6 +14,7 @@ vi.mock("@/lib/ai/audit", () => ({ recordAuditEntry }));
 vi.mock("ai", () => ({ generateText: vi.fn(), streamText: vi.fn() }));
 import { generateText, streamText } from "ai";
 import { modelFor } from "@/lib/ai/providers";
+import { PROVIDER_CATALOG } from "@/lib/ai/catalog";
 
 vi.mock("@/lib/ai/providers", () => ({
   modelFor: vi.fn(() => ({ __fakeModel: true })),
@@ -67,6 +68,11 @@ import {
   chatAboutPlant,
   optimizeSchedule,
 } from "@/lib/ai/callSites";
+
+it("uses direct API names for Ollama Cloud presets", () => {
+  const cloud = PROVIDER_CATALOG["ollama-cloud"];
+  expect([cloud.defaultModel, cloud.defaultVisionModel]).not.toContainEqual(expect.stringMatching(/:cloud$/));
+});
 
 function cred(id: string) {
   return {
@@ -244,7 +250,8 @@ describe("runWithFallback", () => {
     expect(recordAuditEntry).toHaveBeenCalledTimes(2);
     const calls = recordAuditEntry.mock.calls.map((c) => c[0]);
     expect(calls[0]).toMatchObject({ success: false, credentialId: "c1" });
-    expect(calls[0].errorMessage).toBe("provider 1 down");
+    expect(calls[0].failure).toBe("unknown");
+    expect(JSON.stringify(calls[0])).not.toContain("provider 1 down");
     expect(calls[1]).toMatchObject({ success: true, credentialId: "c2" });
   });
 

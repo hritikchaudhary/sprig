@@ -180,7 +180,7 @@ test("chat returns a safe status if every provider fails before the first token"
       expect(row).toEqual({
         user_id: fixture.owner,
         success: false,
-        error_message: "Provider request failed",
+        error_message: "unavailable",
       });
   } finally {
     await fixture.dispose();

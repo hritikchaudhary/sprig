@@ -4,6 +4,7 @@ import { unscopedDb } from "@/lib/db";
 import { aiAvailability, aiEnabled } from "./availability";
 import { photos, plants } from "@/db/schema";
 import { storage } from "@/lib/storage";
+import { downscaleForVision } from "@/lib/images";
 
 /**
  * Load recent plant photos as base64 `data:` URLs for AI vision context.
@@ -41,7 +42,9 @@ export async function getPlantPhotoDataUrls(
     try {
       const buf = await storage.get(`${plantId}/${p.id}-card.webp`);
       if (!buf) continue;
-      urls.push(`data:image/webp;base64,${buf.toString("base64")}`);
+      const visionImage = await downscaleForVision(buf);
+      if (!visionImage) continue;
+      urls.push(`data:${visionImage.mimeType};base64,${visionImage.base64}`);
     } catch {
       // Unreadable file — skip and try the next candidate.
     }
