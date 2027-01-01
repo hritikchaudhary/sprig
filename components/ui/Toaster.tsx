@@ -53,7 +53,11 @@ export function ToasterProvider({ children }: { children: ReactNode }) {
 
   const add = useCallback((item: Omit<ToastItem, "id">) => {
     const id = nextId++;
-    setItems((previous) => [...previous, { ...item, id }]);
+    setItems((previous) => [
+      // Supersede routine confirmations without taking away Undo or an error.
+      ...previous.filter((notice) => notice.action || notice.tone !== "success"),
+      { ...item, id },
+    ]);
   }, []);
 
   const api: ToastApi = {

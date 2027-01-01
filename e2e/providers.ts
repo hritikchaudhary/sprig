@@ -102,6 +102,7 @@ test("AI off, model discovery, connection tests, atomic fallback order and auto-
     await expect(dialog).toHaveCount(0);
     await button(/Provider order by feature/).click();
     const add = page.getByRole("combobox", { name: "Add fallback for Plant identification" });
+    expect(await add.evaluate((el) => parseFloat(getComputedStyle(el).paddingRight))).toBeGreaterThanOrEqual(32);
     await add.selectOption({ label: "Leaf A" });
     const up = button("Move Leaf A up for Plant identification");
     await expect(up).toBeDisabled();
@@ -121,6 +122,7 @@ test("AI off, model discovery, connection tests, atomic fallback order and auto-
     await move.click();
     await expect(down).toBeEnabled();
     expect(await order()).toEqual(["Leaf B", "Leaf A"]);
+    await expect(page.locator(".sprig-toast").filter({ hasText: "Fallback order saved" })).toHaveCount(1);
     await evidence(page, info, "routing");
     await button("Remove Leaf A from Plant identification").click();
     await expect(up).toHaveCount(0);

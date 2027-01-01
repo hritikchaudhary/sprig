@@ -26,7 +26,7 @@ export const NativeSelect = forwardRef<HTMLSelectElement, SelectHTMLAttributes<H
     return (
       <select
         ref={ref}
-        className={cn(baseField, "native-select block h-12 max-w-full truncate py-0", className)}
+        className={cn(baseField, "native-select block h-12 max-w-full truncate py-0 pr-9", className)}
         {...rest}
       />
     );
