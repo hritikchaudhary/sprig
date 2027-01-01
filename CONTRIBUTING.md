@@ -74,6 +74,10 @@ When finished, stop the disposable database with `docker stop "$db"`. Remove onl
 
 ## Make a change
 
+For a new feature or broad refactor, discuss the problem in an issue before writing code. Small fixes and documentation improvements can go straight to a pull request.
+
+AI assistance is welcome. Explain any substantial use in the PR, review every line and be ready to maintain it. Include a reproducible example or test, the checks you ran and any gaps. Keep private garden data, credentials and provider logs out of prompts and public reports.
+
 1. Work on a topic branch from `main`. Keep the diff focused and add a regression that demonstrates the problem.
 2. Keep TypeScript strict. Use `ok(data)` or `err(message)` from [lib/result.ts](lib/result.ts) for expected errors. Check `result.ok` before clearing drafts, dismissing dialogs or showing success. Use safe HTTP statuses for routes and `captureError` with sanitized metadata for unexpected failures.
 3. Resolve the owner on the server and verify parent and child ownership before writes, storage or provider calls. Never log credentials, signed links, queries, inputs or provider response bodies.
