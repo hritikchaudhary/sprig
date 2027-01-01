@@ -36,12 +36,18 @@ Sprig follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sema
 - The task picker and interval input now align in the schedule editor, including in WebKit.
 - Edit keeps the selected tab even if you open it immediately after switching tabs. A retry after a lost response reuses the uploaded photo. If a draft changed, Add and Edit keep it open and explain how to check the previous save.
 - Sign-in and registration wait for their handlers to load. The browser can no longer submit credentials in a URL while scripts are loading.
+- Signing out with multiple tabs open keeps the warning visible if Sprig cannot confirm that push notifications were removed.
+- Reopening Search or a confirmation immediately after dismissing it keeps focus in the new dialog.
 - Profile keeps a city available for retry after a failed save. A delayed response preserves newer typing.
 - Stale Undo, notification snooze, duplicate taps and historical deletion can no longer overwrite newer schedule changes. Plant creation and note retries preserve operation identity.
 - Concurrent starts coordinate migrations and shared provider setup. Settings creation is atomic. Plant, photo, schedule, organization, provider, audit and backup operations check account ownership.
 - A restore stops if garden records change during review or image staging. The review explains whether a saved location will be used for weather.
 - Disabled AI stops provider work. Pet safety handles negated and mixed claims conservatively. Missing weather readings no longer predict frost.
 - Shared-device recovery, interrupted uploads, delayed requests, keyboard navigation, reduced motion, contrast and small-screen controls have regression coverage.
+
+### Security
+
+- Updated Sharp and its image codecs, runtime dependencies and build tools to address published vulnerabilities. Rebuild the application image to pick up the fixes.
 
 ### Upgrade notes
 
