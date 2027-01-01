@@ -1,6 +1,6 @@
 "use client";
 import { addDays, addMonths, format, isSameDay, isSameMonth, parse } from "date-fns";
-import { useMemo, useRef, useEffect, useTransition } from "react";
+import { useLayoutEffect, useMemo, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Glyph } from "@/components/ui/Glyph";
 import { Activity } from "@/components/today/Activity";
@@ -84,15 +84,14 @@ export function CalendarView({
   // More than one key can arrive before the requested month has streamed in.
   const destination = useRef<Date | null>(null);
   const restore = useRef(false);
-  useEffect(() => {
+  // Keep focus and the selected cell in sync before another key can arrive.
+  useLayoutEffect(() => {
     if (pending) return;
     destination.current = null;
-    if (
-      restore.current &&
-      (document.activeElement === document.body || grid.current?.contains(document.activeElement))
-    )
-      grid.current?.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus();
+    if (!restore.current) return;
     restore.current = false;
+    if (document.activeElement === document.body || grid.current?.contains(document.activeElement))
+      grid.current?.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus();
   }, [focusDayIso, pending]);
 
   function goMonth(delta: -1 | 1) {

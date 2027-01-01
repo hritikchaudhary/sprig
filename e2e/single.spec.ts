@@ -20,12 +20,27 @@ test("blank auth secret boots and Calendar retains keyboard selection", async ({
   await cell.focus();
   await cell.press("PageDown");
   await expect(page).toHaveURL(/m=2024-02&d=2024-02-29/);
-  await expect(page.getByRole("button", { name: /February 29, 2024/ })).toBeFocused();
+  const leapDay = page.getByRole("button", { name: /February 29, 2024/ });
+  await expect(leapDay).toBeFocused();
   await expect(page).toHaveTitle("Calendar · Sprig");
   expect(signInChecks).toBe(0);
   await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect(violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
+
+  // Repeat the key as soon as the selection changes, before a delayed
+  // focus update for March 1 can consume the request to move to March 2.
+  await leapDay.evaluate((day) => {
+    const repeat = new MutationObserver(() => {
+      repeat.disconnect();
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),
+      );
+    });
+    repeat.observe(day, { attributes: true, attributeFilter: ["aria-pressed"] });
+  });
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("button", { name: /March 2, 2024/ })).toBeFocused();
 });
 
 import sharp from "sharp";
