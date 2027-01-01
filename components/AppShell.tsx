@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { clearSetup } from "@/lib/setup-session";
+import { finishSignOut } from "@/lib/setup-session";
 import { createContext, useContext, useTransition, type ReactNode } from "react";
 import { useToast } from "./ui/Toaster";
 import { SprigMark } from "./ui/SprigMark";
@@ -114,7 +114,6 @@ export function AppShell({ children, activeTab, title, trailing, subtitle, accou
 
 // Inform other open tabs without sending any user information.
 function announceSignOut() {
-  clearSetup();
   try {
     const channel = new BroadcastChannel("sprig-auth");
     channel.postMessage("signed-out");
@@ -140,7 +139,7 @@ function useSignOut() {
         const result = await signOut();
         if (result.error) return toast.error("Could not sign out. Try again.");
         announceSignOut();
-        location.replace(cleared ? "/sign-in" : "/sign-in?checkPush=1");
+        finishSignOut(cleared);
       } catch {
         toast.error("Sign out failed. Check your connection.");
       }

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect } from "react";
-import { clearSetup } from "@/lib/setup-session";
+import { clearSetup, finishSignOut } from "@/lib/setup-session";
 
 export function ServiceWorkerRegister({ account }: { account: string | null }) {
   useEffect(() => {
@@ -9,12 +9,8 @@ export function ServiceWorkerRegister({ account }: { account: string | null }) {
     const restored = (event: PageTransitionEvent) => {
       if (event.persisted) location.reload();
     };
-    const leave = () => {
-      clearSetup();
-      if (location.pathname !== "/sign-in") location.replace("/sign-in");
-    };
     const signedOut = (event: StorageEvent) => {
-      if (event.key === "sprig-signout") leave();
+      if (event.key === "sprig-signout") finishSignOut();
     };
     // Another tab can switch accounts after expiry, without a sign-out.
     // No account information travels over the channel or into local storage.
@@ -44,7 +40,7 @@ export function ServiceWorkerRegister({ account }: { account: string | null }) {
     try {
       channel = new BroadcastChannel("sprig-auth");
       channel.onmessage = (event) => {
-        if (event.data === "signed-out") leave();
+        if (event.data === "signed-out") finishSignOut();
         else if (event.data === "check-session") void checkSession();
       };
       if (account) channel.postMessage("check-session");
@@ -62,7 +58,7 @@ export function ServiceWorkerRegister({ account }: { account: string | null }) {
     const initial = version();
     const resumed = () => {
       if (document.hidden) return;
-      if (initial !== version()) leave();
+      if (initial !== version()) finishSignOut();
       else void checkSession();
     };
     document.addEventListener("visibilitychange", resumed);
