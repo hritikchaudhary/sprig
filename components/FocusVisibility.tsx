@@ -31,14 +31,9 @@ export function FocusVisibility() {
     function reveal(event: FocusEvent) {
       cancelAnimationFrame(frame);
       const node = event.target;
-      if (
-        !(node instanceof HTMLElement) ||
-        node.contains(pressed) ||
-        !node.closest("main") ||
-        node.matches("main") ||
-        !covered(node)
-      )
-        return;
+      if (!(node instanceof HTMLElement) || node.contains(pressed)) return;
+      const main = node.closest("main");
+      if (!main || main === node || !covered(node)) return;
       frame = requestAnimationFrame(() => {
         if (node.isConnected && document.activeElement === node && covered(node)) {
           node.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });

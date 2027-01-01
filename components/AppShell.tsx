@@ -21,6 +21,7 @@ export function AccountProvider({ account, children }: { account: Account | null
 type ShellProps = {
   children: ReactNode;
   activeTab?: "today" | "garden" | "calendar" | "settings" | "wishlist";
+  accountAtTop?: boolean;
   title?: string;
   subtitle?: ReactNode;
   trailing?: ReactNode;
@@ -60,7 +61,7 @@ function Navigation({ activeTab, mobile = false }: Pick<ShellProps, "activeTab">
   );
 }
 
-export function AppShell({ children, activeTab, title, trailing, subtitle }: ShellProps) {
+export function AppShell({ children, activeTab, title, trailing, subtitle, accountAtTop }: ShellProps) {
   const signOut = useSignOut();
   return (
     <>
@@ -99,10 +100,11 @@ export function AppShell({ children, activeTab, title, trailing, subtitle }: She
             {trailing}
           </div>
         )}
+        {accountAtTop && <AccountControl signOut={signOut} prominent />}
         {children}
         <footer className="sprig-footer">
           <HeaderRefreshButton />
-          <AccountControl signOut={signOut} />
+          {!accountAtTop && <AccountControl signOut={signOut} />}
         </footer>
       </main>
       <Navigation mobile activeTab={activeTab} />
@@ -146,9 +148,9 @@ function useSignOut() {
   return { run, pending };
 }
 
-type SignOutProps = { signOut: ReturnType<typeof useSignOut> };
+type SignOutProps = { signOut: ReturnType<typeof useSignOut>; prominent?: boolean };
 
-function AccountControl({ signOut }: SignOutProps) {
+function AccountControl({ signOut, prominent = false }: SignOutProps) {
   const user = useContext(AccountContext);
   const { run, pending } = signOut;
 
@@ -157,7 +159,11 @@ function AccountControl({ signOut }: SignOutProps) {
   const display = user.name?.trim() || user.email;
 
   return (
-    <div className="flex min-w-0 items-center gap-2 text-right">
+    <div
+      className={`flex min-w-0 items-center gap-3 ${
+        prominent ? "mb-5 rounded-(--radius-md) bg-(--color-surface-2) px-3 py-2" : "text-right"
+      }`}
+    >
       <div className="min-w-0 flex-1">
         <p className="text-[13px] font-medium text-(--color-ink) truncate">{display}</p>
         {user.email && display !== user.email && (
@@ -169,11 +175,14 @@ function AccountControl({ signOut }: SignOutProps) {
         onClick={run}
         disabled={pending}
         aria-busy={pending}
-        aria-label="Sign out"
-        title="Sign out"
-        className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-(--color-ink-muted) hover:bg-(--color-surface-2) hover:text-(--color-ink) active:scale-95 transition disabled:opacity-50 disabled:pointer-events-none"
+        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full px-3 text-sm font-medium text-(--color-ink) hover:bg-(--color-surface) active:scale-95 transition disabled:opacity-50 disabled:pointer-events-none"
       >
-        {pending ? <Loader2 className="size-4 animate-spin" /> : <LogOut className="size-4" />}
+        {pending ? (
+          <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+        ) : (
+          <LogOut aria-hidden="true" className="size-4" />
+        )}
+        <span>Sign out</span>
       </button>
     </div>
   );

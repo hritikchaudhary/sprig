@@ -29,7 +29,7 @@ export default async function SettingsPage() {
         ? "AI tools off"
         : "AI on · No provider configured";
   return (
-    <AppShell activeTab="settings" title="Settings">
+    <AppShell activeTab="settings" title="Settings" accountAtTop>
       <SettingsDirectory
         settings={settings}
         name={name}

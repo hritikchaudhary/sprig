@@ -414,8 +414,12 @@ test("vision selection survives editing and identification keeps a draft across 
         await page.getByRole("link", { name: /AI activity/ }).tap();
         const log = await activity;
         await expect(log.getByRole("heading", { name: "AI activity" })).toBeVisible();
-        await expect(log.getByText(/fixture-limit/)).toBeVisible();
-        await expect(log.getByText(/usage limit/)).toBeVisible();
+        const identification = log
+          .getByRole("listitem")
+          .filter({ hasText: "Plant identification" })
+          .filter({ hasText: "fixture-limit" });
+        await expect(identification).toHaveCount(1);
+        await expect(identification.getByText(/usage limit/)).toBeVisible();
         await expect(log.getByText("Synthetic private diagnostic")).toHaveCount(0);
         await log.close();
       }

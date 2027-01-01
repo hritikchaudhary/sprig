@@ -162,12 +162,15 @@ test("an interrupted Done retry returns one completion and an accessible Undo", 
     await expect(page.getByRole("alert").filter({ hasText: /retry/i })).toBeVisible();
     const beforeRetry = await log();
     expect(beforeRetry).toHaveLength(1);
+    await expect(done).toBeEnabled();
     await done.press("Enter");
     const undo = page.getByRole("button", { name: "Undo", exact: true });
     await expect(undo).toBeVisible();
     expect(await log()).toEqual(beforeRetry);
     await undo.press("Enter");
+    await expect(page.getByRole("listitem").filter({ hasText: "Care restored" })).toBeVisible();
     await expect(done).toBeVisible();
+    await expect(done).toBeEnabled();
     expect(await schedule()).toEqual(prior);
     expect(await log()).toHaveLength(0);
   } finally {

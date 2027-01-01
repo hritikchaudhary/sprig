@@ -10,7 +10,7 @@ Sprig follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sema
 - Desktop and mobile screenshots from a sample garden in the [README](README.md#screenshots).
 - A garden journal with local typefaces, a botanical mark, a Today illustration, a compact desktop header and mobile navigation. Find a plant with Ctrl+K or ⌘K.
 - Today’s activity keeps Undo available after reload. Calendar and plant pages can plan one-off or recurring tasks. Add a plant with its first watering date and review a wish before bringing it into the garden.
-- Settings includes display name, theme, week start, AI tools and room shortcuts. The full editors remain available.
+- Settings includes display name, theme, week start, AI tools and room shortcuts. In multi-user gardens, **Sign out** appears beside your account at the top of Settings.
 - Manual onboarding and care with skippable location and optional AI. New plants can reuse an existing species profile.
 - Selectable city suggestions in setup and Profile, with a manual name option when weather is unavailable.
 - Model dropdowns and direct key links in setup and AI provider settings.
@@ -34,7 +34,7 @@ Sprig follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sema
 - The Ollama Cloud preset uses the hosted API model name. Saved model IDs stay unchanged.
 - Photo identification shows the selected model and a safe failure reason in AI activity. Retry keeps the photo and draft. Ollama’s photo picker filters out known text-only models.
 - The task picker and interval input now align in the schedule editor, including in WebKit.
-- Saving an edit and cover photo together preserves the selected tab. A retry after a lost response reuses the uploaded photo. If a draft changed, Add and Edit keep it open and explain how to check the previous save.
+- Edit keeps the selected tab even if you open it immediately after switching tabs. A retry after a lost response reuses the uploaded photo. If a draft changed, Add and Edit keep it open and explain how to check the previous save.
 - Sign-in and registration wait for their handlers to load. The browser can no longer submit credentials in a URL while scripts are loading.
 - Profile keeps a city available for retry after a failed save. A delayed response preserves newer typing.
 - Stale Undo, notification snooze, duplicate taps and historical deletion can no longer overwrite newer schedule changes. Plant creation and note retries preserve operation identity.
