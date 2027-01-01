@@ -1,8 +1,8 @@
 import "server-only";
 import { and, asc, eq, isNull, or, type SQL } from "drizzle-orm";
 import { generateText, streamText } from "ai";
-import type { ModelMessage } from "ai";
-import type { LanguageModelV3 } from "@ai-sdk/provider";
+import type { ModelMessage, UserContent } from "ai";
+import type { LanguageModelV4 } from "@ai-sdk/provider";
 import { z } from "zod";
 import { unscopedDb } from "@/lib/db";
 import { providerCredentials, providerRouting, type CallSite, type ProviderCredential } from "@/db/schema";
@@ -102,7 +102,7 @@ export async function runWithFallback<T>(
   callSite: CallSite,
   plantId: string | null,
   exec: (
-    model: LanguageModelV3,
+    model: LanguageModelV4,
     entry: RoutingEntry,
     signal: AbortSignal,
   ) => Promise<{ result: T; usage?: UsageHint }>,
@@ -213,7 +213,13 @@ async function streamWithFallback(
   if (opts.signal) signals.push(opts.signal);
   const signal = AbortSignal.any(signals);
   const images = opts.messages.some(
-    ({ content }) => Array.isArray(content) && content.some((part) => part.type === "image"),
+    ({ content }) =>
+      Array.isArray(content) &&
+      content.some(
+        (part) =>
+          part.type === "image" ||
+          (part.type === "file" && (part.mediaType === "image" || part.mediaType.startsWith("image/"))),
+      ),
   );
   async function* deltas() {
     for (const entry of chain) {
@@ -368,7 +374,7 @@ export function extractJson(text: string): string {
 }
 
 async function generateStructured<T>(opts: {
-  model: LanguageModelV3;
+  model: LanguageModelV4;
   system: string;
   messages: ModelMessage[];
   signal?: AbortSignal;
@@ -589,7 +595,6 @@ export async function identifyPlant(opts: {
   mimeType?: string;
   hint?: string;
 }): Promise<PlantIdentification> {
-  const imageData = `data:${opts.mimeType ?? "image/jpeg"};base64,${opts.imageBase64}`;
   return runWithFallback("identifyPlant", null, async (model, _entry, signal) =>
     generateStructured({
       model,
@@ -605,7 +610,7 @@ export async function identifyPlant(opts: {
               type: "text",
               text: "Identify this houseplant. " + (opts.hint ? `Hint: ${opts.hint}` : ""),
             },
-            { type: "image", image: imageData },
+            { type: "file", mediaType: opts.mimeType ?? "image/jpeg", data: opts.imageBase64 },
           ],
         },
       ],
@@ -679,7 +684,6 @@ export async function diagnosePlant(opts: {
   mimeType?: string;
   context: string;
 }): Promise<Diagnosis> {
-  const imageData = `data:${opts.mimeType ?? "image/jpeg"};base64,${opts.imageBase64}`;
   return runWithFallback("diagnosePlant", opts.plantId, async (model, _entry, signal) =>
     generateStructured({
       model,
@@ -695,7 +699,7 @@ export async function diagnosePlant(opts: {
               type: "text",
               text: `${fenceContext(opts.context)}\n\nDiagnose what you see in the image.`,
             },
-            { type: "image", image: imageData },
+            { type: "file", mediaType: opts.mimeType ?? "image/jpeg", data: opts.imageBase64 },
           ],
         },
       ],
@@ -707,7 +711,6 @@ export async function estimateLight(opts: {
   imageBase64: string;
   mimeType?: string;
 }): Promise<LightEstimation> {
-  const imageData = `data:${opts.mimeType ?? "image/jpeg"};base64,${opts.imageBase64}`;
   return runWithFallback("estimateLight", null, async (model, _entry, signal) =>
     generateStructured({
       model,
@@ -720,7 +723,7 @@ export async function estimateLight(opts: {
           role: "user",
           content: [
             { type: "text", text: "Estimate light for this room." },
-            { type: "image", image: imageData },
+            { type: "file", mediaType: opts.mimeType ?? "image/jpeg", data: opts.imageBase64 },
           ],
         },
       ],
@@ -737,10 +740,10 @@ export async function optimizeSchedule(opts: {
   const fenced = fenceContext(opts.context);
   // Pass photos alongside the fenced text context when available, so the model
   // can factor the plant's current visible state into interval changes.
-  const content: ModelMessage["content"] = opts.imageDataUrls?.length
+  const content: UserContent = opts.imageDataUrls?.length
     ? [
         { type: "text", text: fenced },
-        ...opts.imageDataUrls.map((image) => ({ type: "image" as const, image })),
+        ...opts.imageDataUrls.map((data) => ({ type: "file" as const, mediaType: "image", data })),
       ]
     : fenced;
   return runWithFallback(

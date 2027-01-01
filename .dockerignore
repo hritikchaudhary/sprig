@@ -16,7 +16,7 @@ docs
 e2e
 test
 scripts
-vitest.config.ts
+vitest.config.mts
 playwright.config.ts
 *.tsbuildinfo
 next-env.d.ts

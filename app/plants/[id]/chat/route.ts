@@ -70,7 +70,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
                   ? "Here's a recent photo of the plant we're talking about. Use it for visual context when I ask questions."
                   : `Here are the ${n} most recent photos of the plant we're talking about (most recent first). Use them for visual context — you can compare them to discuss changes over time.`,
             },
-            ...photoDataUrls.map((image) => ({ type: "image" as const, image })),
+            ...photoDataUrls.map((data) => ({ type: "file" as const, mediaType: "image", data })),
           ],
         },
         {

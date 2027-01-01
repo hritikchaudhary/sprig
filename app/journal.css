@@ -2242,9 +2242,16 @@ small {
   .journal-dialog[data-state="open"] {
     animation: journal-enter var(--sheet-duration) var(--ease);
   }
-  .journal-dialog[data-state="closed"],
+  /* Release the dialog and its focus trap immediately. A closing Radix
+     layer can otherwise dismiss a second dialog on the same tap. */
   .dialog-veil[data-state="closed"] {
-    animation: fade 120ms ease reverse;
+    animation: veil-exit 120ms ease;
+    pointer-events: none !important;
+  }
+  @keyframes veil-exit {
+    to {
+      opacity: 0;
+    }
   }
   @media (max-width: 560px) {
     .journal-dialog[data-state="open"] {

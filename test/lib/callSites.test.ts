@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { recordAuditEntry } = vi.hoisted(() => ({ recordAuditEntry: vi.fn() }));
 vi.mock("@/lib/ai/audit", () => ({ recordAuditEntry }));
 vi.mock("ai", () => ({ generateText: vi.fn(), streamText: vi.fn() }));
-import { generateText, streamText } from "ai";
+import { generateText, streamText, type UserContent } from "ai";
 import { modelFor } from "@/lib/ai/providers";
 import { PROVIDER_CATALOG } from "@/lib/ai/catalog";
 
@@ -166,13 +166,18 @@ describe("runWithFallback", () => {
     },
   );
 
-  it.each([true, false])(
+  const photo = "data:image/webp;base64,YWJj";
+  it.each([
+    ["plain text", "Hello", false],
+    ["image part", [{ type: "image", image: photo }], true],
+    ["photo data URL", [{ type: "file", mediaType: "image", data: photo }], true],
+    ["WebP file", [{ type: "file", mediaType: "image/webp", data: photo }], true],
+  ] satisfies [string, UserContent, boolean][])(
     "routes chat and schedule reviews according to attached photos (%s)",
-    async (images) => {
+    async (_, content, images) => {
       const credential = { ...cred("one"), visionModel: "vision" };
       routingRows = [{ credential, model: null, streaming: true }];
       const expected = images ? credential.visionModel : credential.defaultModel;
-      const photo = "data:image/webp;base64,YWJj";
       vi.mocked(streamText).mockReturnValueOnce({
         textStream: (async function* () {
           yield "answer";
@@ -184,7 +189,7 @@ describe("runWithFallback", () => {
         plantId: "fern",
         context: "plant",
         messages: [
-          { role: "user", content: images ? [{ type: "image", image: photo }] : "Hello" },
+          { role: "user", content },
           { role: "user", content: "How much light?" },
         ],
       });
