@@ -16,6 +16,7 @@ import { quickScanHealth } from "@/lib/actions/quickadd";
 import { PhotoPicker, useRevokePreview, type Preview } from "./PhotoPicker";
 import { useHydrated } from "@/lib/use-hydrated";
 import { clientRequestId } from "@/lib/client-request-id";
+import { PlantSource, PlantRoom } from "./PlantFields";
 import { usePlantDraft } from "./usePlantDraft";
 import { Dialog } from "@/components/ui/Dialog";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
@@ -517,19 +518,7 @@ export function AddPlantFlow({
                     <p className="mt-1 text-[13px] text-(--color-ink-muted)">{health.summary}</p>
                   </div>
                 )}
-                {rooms.length > 0 && (
-                  <label className="field">
-                    Room
-                    <select value={roomId ?? ""} onChange={(event) => setRoomId(event.target.value || null)}>
-                      <option value="">Unassigned</option>
-                      {rooms.map((room) => (
-                        <option key={room.id} value={room.id}>
-                          {room.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
+                <PlantRoom rooms={rooms} value={roomId} onChange={setRoomId} />
                 <label className="choice check-line">
                   <input
                     type="checkbox"
@@ -573,27 +562,7 @@ export function AddPlantFlow({
                     Plant emoji
                     <input value={emoji} onChange={(event) => setEmoji(event.target.value)} maxLength={32} />
                   </label>
-                  <div>
-                    <p id="source-options" className="mb-1 text-sm">
-                      How did you get this plant?
-                    </p>
-                    <div role="group" aria-labelledby="source-options" className="flex flex-wrap gap-2">
-                      {(["bought", "gifted", "propagated", "found", "other"] as const).map((opt) => (
-                        <button
-                          type="button"
-                          key={opt}
-                          aria-pressed={source === opt}
-                          onClick={() => setSource(opt)}
-                          className={cn(
-                            "rounded-(--radius-pill) px-3 py-1.5 min-h-10 text-[13px] font-medium transition capitalize",
-                            source === opt ? "bg-(--tint) text-(--pine)" : "bg-(--color-surface) hairline",
-                          )}
-                        >
-                          {opt}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  <PlantSource value={source} onChange={setSource} />
                 </details>
                 <div className="row foot">
                   {dialog && (

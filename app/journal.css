@@ -2941,16 +2941,91 @@ small {
   }
 }
 
-.edit-extras {
+.plant-edit-dialog .dialog-body {
   display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  column-gap: 10px;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
 }
-.edit-extras .plant-options[open] {
-  flex-basis: 100%;
-  min-width: 0;
+.plant-edit-dialog .plant-edit {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  --gutter: 28px;
+}
+.plant-edit-dialog .edit-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  padding: 3px var(--gutter) 0;
+  scroll-padding-block: 5px;
+}
+.plant-edit-dialog .edit-footer {
+  padding: 14px var(--gutter) 22px;
+  border-top: 1px solid var(--line);
+}
+.plant-edit .edit-footer {
+  flex: none;
+}
+.standalone-form .edit-footer {
+  padding-block: 14px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+}
+@media (max-width: 850px) {
+  .standalone-form .edit-footer {
+    bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 560px) {
+  .standalone-form .edit-footer {
+    background: var(--paper);
+  }
+  .plant-edit-dialog .plant-edit {
+    --gutter: 20px;
+  }
+  .plant-edit-dialog .edit-footer {
+    padding-block: 12px calc(16px + env(safe-area-inset-bottom));
+  }
+}
+.edit-extras {
+  margin-top: 16px;
+}
+.edit-extras details {
+  border-top: 1px solid var(--line);
+}
+.edit-extras summary {
+  cursor: pointer;
+  min-height: 48px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.935rem;
+  font-weight: 700;
+  color: var(--pine);
+}
+.edit-extras summary::-webkit-details-marker {
+  display: none;
+}
+.edit-extras summary svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.edit-extras summary svg:last-child {
+  margin-left: auto;
+}
+.edit-extras [open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.edit-extras details > div {
+  padding: 4px 0 18px;
+}
+.plant-edit [aria-invalid="true"] {
+  border-color: var(--due);
 }
 .manage-rooms .card-body > form {
   margin-top: 8px;

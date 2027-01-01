@@ -1,11 +1,12 @@
 "use client";
-import { useTransition, useState, useRef } from "react";
+import { useTransition, useState, useRef, useEffect } from "react";
 import { useHydrated } from "@/lib/use-hydrated";
 import { usePlantDraft } from "./usePlantDraft";
 import { unstable_rethrow, useRouter, useSearchParams } from "next/navigation";
 import { archivePlant, deletePlant, restorePlant, savePlantEdit } from "@/lib/actions/plants";
 import { suggestPlantNicknames } from "@/lib/actions/identify";
 import { Dialog } from "@/components/ui/Dialog";
+import { originForPlant, previousIsPlant } from "./PlantBack";
 import { PlantPhoto } from "./PlantPhoto";
 import { PhotoPicker, useRevokePreview, type Preview } from "./PhotoPicker";
 import { clientRequestId } from "@/lib/client-request-id";
@@ -14,8 +15,11 @@ import { Input, Label, Textarea } from "@/components/ui/Field";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toaster";
 import type { Plant, Species } from "@/db/schema";
-import { cn } from "@/lib/utils";
-import { Sparkles, Trash, Camera } from "lucide-react";
+import { gardenDay } from "@/lib/garden-time";
+import { useGardenZone } from "@/components/GardenTime";
+import { PlantRoom, PlantSource } from "./PlantFields";
+import type { PlantPatch } from "@/lib/plant-write";
+import { Sparkles, Trash, Camera, ChevronDown, Sprout, NotebookPen, Archive } from "lucide-react";
 
 export function PlantEditor({
   plant,
@@ -34,67 +38,140 @@ export function PlantEditor({
   const confirm = useConfirm();
   const hydrated = useHydrated();
   const toast = useToast();
-  const tab = useSearchParams().get("tab");
+  const params = useSearchParams();
+  const tab = params.get("tab");
+  const details = params.get("section") === "details";
+  const managing = params.get("section") === "manage";
   const back =
     `/plants/${plant.id}` +
     (tab && ["timeline", "info", "photos", "care"].includes(tab) ? "?tab=" + tab : "");
+  const zone = useGardenZone();
+  const [initial] = useState(() => ({
+    nickname: plant.nickname,
+    emoji: plant.emoji ?? "🪴",
+    roomId: plant.roomId,
+    canonicalName: species?.canonicalName ?? "",
+    placement: plant.placement ?? "indoor",
+    potType: plant.potType ?? "",
+    potDiameterCm: plant.potDiameterCm?.toString() ?? "",
+    soilMix: plant.soilMix ?? "",
+    lightCondition: plant.lightCondition ?? "",
+    acquisitionDay: plant.acquisitionDate == null ? "" : gardenDay(plant.acquisitionDate, zone),
+    acquisitionSource: plant.acquisitionSource,
+    notes: plant.notes ?? "",
+  }));
+  type Key = keyof typeof initial;
+  const [draft, setDraft] = useState(initial);
+  const { nickname, canonicalName, placement } = draft;
   const [busy, setBusy] = useState<"save" | "archive" | "restore" | "delete">();
   const [error, setError] = useState("");
-  const [canonicalName, setSpecies] = useState(species?.canonicalName ?? "");
-  const [potSize, setPotSize] = useState(plant.potDiameterCm?.toString() ?? "");
+  const [invalid, setInvalid] = useState<Key>();
   const [submitting, startTransition] = useTransition();
-  const pending = !!busy || submitting;
+  const [archived, setArchived] = useState(plant.archivedAt != null);
+  const [returning, setReturning] = useState(false);
+  const refreshOnClose = useRef(false);
+  const pending = !!busy || submitting || returning;
   const [picking, setPicking] = useState(false);
+  const [decoding, setDecoding] = useState(false);
+  const [photoError, setPhotoError] = useState("");
   const [cover, setCover] = useState<(Preview & { requestId: string }) | null>(null);
   useRevokePreview(cover);
-
-  const nicknameInput = useRef<HTMLInputElement>(null);
-  const generation = useRef(0);
-  const [nickname, setNickname] = useState(plant.nickname);
-  const [emoji, setEmoji] = useState(plant.emoji ?? "🪴");
-  const [roomId, setRoomId] = useState(plant.roomId);
-  const [potType, setPotType] = useState(plant.potType ?? "");
-  const [soilMix, setSoilMix] = useState(plant.soilMix ?? "");
-  const [lightCondition, setLightCondition] = useState(plant.lightCondition ?? "");
-  const [placement, setPlacement] = useState<"indoor" | "outdoor">(
-    (plant.placement as "indoor" | "outdoor" | null) ?? "indoor",
-  );
-  const [notes, setNotes] = useState(plant.notes ?? "");
+  const photoButton = useRef<HTMLButtonElement>(null);
+  const conditions = useRef<HTMLElement>(null);
+  const nameRequest = useRef<symbol | null>(null);
   const [suggesting, setSuggesting] = useState(false);
   const [nicknameOptions, setNicknameOptions] = useState<{ name: string; rationale: string }[]>([]);
+  // A response can be lost after the server commits. Include previously
+  // attempted fields in a retry even if the user reverted one of them.
+  const [attempted, setAttempted] = useState<Key[]>([]);
+  const changes = (Object.keys(initial) as Key[]).filter((key) => draft[key] !== initial[key]);
+  const dirty = !!cover || !!changes.length || !!attempted.length;
+  const allowNavigation = usePlantDraft(dirty || decoding, pending);
 
-  const dirty =
-    !!cover ||
-    nickname !== plant.nickname ||
-    emoji !== (plant.emoji ?? "🪴") ||
-    roomId !== plant.roomId ||
-    potType !== (plant.potType ?? "") ||
-    potSize !== (plant.potDiameterCm?.toString() ?? "") ||
-    lightCondition !== (plant.lightCondition ?? "") ||
-    soilMix !== (plant.soilMix ?? "") ||
-    notes !== (plant.notes ?? "") ||
-    placement !== (plant.placement ?? "indoor") ||
-    canonicalName !== (species?.canonicalName ?? "");
-  const allowNavigation = usePlantDraft(dirty, pending);
+  useEffect(() => {
+    if (details) conditions.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [details]);
+
+  // Ignore a late suggestion if its input changed or the editor closed.
+  useEffect(
+    () => () => {
+      nameRequest.current = null;
+    },
+    [nickname, canonicalName],
+  );
+
+  function change<K extends Key>(key: K, value: (typeof draft)[K]) {
+    setDraft((prev) => ({ ...prev, [key]: value }));
+    if (invalid === key) setInvalid(undefined);
+    setError("");
+    if (key === "nickname" || key === "canonicalName") {
+      setNicknameOptions([]);
+    }
+  }
+
+  function input(key: Exclude<Key, "placement" | "acquisitionSource" | "roomId">) {
+    return {
+      name: key,
+      value: draft[key],
+      autoComplete: "off",
+      onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+        change(key, event.target.value),
+      "aria-invalid": invalid === key || undefined,
+      "aria-describedby": invalid === key ? "invalid-" + key : undefined,
+    };
+  }
+
+  function fieldError(key: Key, message: string) {
+    return (
+      invalid === key && (
+        <p className="danger text-sm" role="alert" id={"invalid-" + key}>
+          {message}
+        </p>
+      )
+    );
+  }
+
+  function returnsToPlant() {
+    return dialog || previousIsPlant(back);
+  }
+
+  function finish() {
+    allowNavigation();
+    setReturning(true);
+    if (returnsToPlant()) router.back();
+    else router.replace(back);
+  }
 
   async function close(trigger?: HTMLElement) {
     if (pending) return;
     if (
-      dirty &&
+      (dirty || decoding) &&
       !(await confirm({
         trigger,
         title: "Discard unsaved plant edits?",
+        description: "Changes to this plant and any selected photo will be lost.",
+        cancelLabel: "Keep editing",
         confirmLabel: "Discard edits",
         danger: true,
       }))
     )
       return;
-    allowNavigation();
-    if (dialog) router.back();
-    else router.replace(back);
+    finish();
   }
+
   async function run(action: NonNullable<typeof busy>, trigger?: HTMLButtonElement) {
-    if (pending) return;
+    if (pending || decoding) return;
+    if (
+      action === "archive" &&
+      !(await confirm({
+        trigger,
+        title: `Archive ${plant.nickname}?`,
+        description:
+          "Care reminders will pause. Photos and history stay with the plant. You can restore it at any time.",
+        confirmLabel: "Archive plant",
+      }))
+    )
+      return;
     if (
       action === "delete" &&
       !(await confirm({
@@ -109,39 +186,51 @@ export function PlantEditor({
       return;
     setBusy(action);
     setError("");
+    nameRequest.current = null;
     try {
       if (action === "delete") {
-        const result = await deletePlant(plant.id);
+        const result = await deletePlant(plant.id, dialog);
         if (!result.ok) return setError(result.error);
         if (result.data.warning) toast.error(result.data.warning);
+        else toast.success("Plant deleted");
         allowNavigation();
-        router.replace("/plants");
+        setReturning(true);
+        refreshOnClose.current = true;
+        const origin = returnsToPlant() && originForPlant(`/plants/${plant.id}`);
+        if (origin) history.go(origin.delta);
+        else router.replace("/plants");
       } else if (action === "save") {
+        if (!dirty) return finish();
+        const keys = new Set([...changes, ...attempted]);
+        const patch: PlantPatch & { acquisitionDay?: string | null } = Object.fromEntries(
+          [...keys].map((key) => {
+            const value = key === "notes" ? draft.notes : draft[key]?.trim();
+            return [key, !value ? null : key === "potDiameterCm" ? Number(value) : value];
+          }),
+        );
         const result = await savePlantEdit(
           plant.id,
-          {
-            nickname,
-            emoji,
-            roomId,
-            canonicalName: canonicalName.trim() || null,
-            potType: potType || null,
-            potDiameterCm: potSize ? Number(potSize) : null,
-            soilMix: soilMix || null,
-            lightCondition: lightCondition || null,
-            placement,
-            notes: notes || null,
-          },
+          patch,
           cover ? { file: cover.file, requestId: cover.requestId } : undefined,
-          tab,
+          returnsToPlant() ? undefined : tab,
         );
         if (!result.ok) return setError(result.error);
+        refreshOnClose.current = true;
+        toast.success("Changes saved");
+        finish();
       } else {
-        const result = await (action === "archive" ? archivePlant(plant.id) : restorePlant(plant.id));
+        const result = await (action === "archive"
+          ? archivePlant(plant.id, dialog)
+          : restorePlant(plant.id, dialog));
         if (!result.ok) return setError(result.error);
         toast.success(action === "archive" ? "Plant archived" : "Plant restored");
+        setArchived(action === "archive");
+        refreshOnClose.current = true;
+        if (managing) finish();
       }
     } catch (error) {
       unstable_rethrow(error);
+      if (action === "save") setAttempted([...new Set([...attempted, ...changes])]);
       setError("Could not confirm the change. Check the connection and retry.");
     } finally {
       setBusy(undefined);
@@ -149,7 +238,8 @@ export function PlantEditor({
   }
 
   async function fetchNicknameSuggestions() {
-    const request = ++generation.current;
+    const request = Symbol();
+    nameRequest.current = request;
     try {
       setSuggesting(true);
       const res = await suggestPlantNicknames({
@@ -159,286 +249,392 @@ export function PlantEditor({
         // yields fresh ideas rather than the same handful.
         avoid: [nickname.trim(), ...nicknameOptions.map((o) => o.name)].filter(Boolean),
       });
-      if (request !== generation.current) return;
+      if (request !== nameRequest.current) return;
       if (!res.ok) {
         toast.error(res.error ?? "Couldn't suggest names");
         return;
       }
       setNicknameOptions(res.data ?? []);
     } catch {
-      if (request === generation.current) setError("Suggestions unavailable. Enter a nickname or try again.");
+      if (request === nameRequest.current)
+        setError("Suggestions unavailable. Enter a nickname or try again.");
     } finally {
       setSuggesting(false);
     }
   }
 
-  const fields = (
-    <form
-      className="plant-form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!hydrated || pending) return;
-        // Validate before the transition disables the fieldset. Disabling
-        // the invalid input immediately drops its focus in WebKit.
-        if (!nickname.trim()) {
-          setError("Enter a nickname.");
-          nicknameInput.current?.focus();
-          return;
-        }
-        startTransition(() => run("save"));
-      }}
-    >
-      <fieldset className="min-w-0" disabled={!hydrated || pending}>
-        <div className="uploadblock">
-          {cover ? (
-            <div className="photo">
-              {/* eslint-disable-next-line @next/next/no-img-element -- temporary local file, revoked on replacement */}
-              <img className="h-full w-full object-cover" src={cover.url} alt="New cover preview" />
-            </div>
-          ) : (
-            <PlantPhoto plant={plant} />
-          )}
-          <div className="min">
-            <button
-              type="button"
-              className="link pick"
-              aria-expanded={picking}
-              onClick={() => setPicking((value) => !value)}
-            >
-              <Camera size={18} aria-hidden />
-              Change photo
-            </button>
-            {cover ? (
-              <button type="button" className="link danger" onClick={() => setCover(null)}>
-                Remove selection
-              </button>
-            ) : (
-              <span className="meta">Optional · saved to your garden</span>
-            )}
-          </div>
-        </div>
-        {picking && (
-          <PhotoPicker
-            onError={setError}
-            disabled={pending}
-            onChoose={(photo) => {
-              setCover({ ...photo, requestId: clientRequestId() });
-              setError("");
-              setPicking(false);
-            }}
-          />
-        )}
-        {cover && (
-          <p className="meta">Saving adds this cover to Photos. Existing pictures stay in your album.</p>
-        )}
-        <div className="field">
-          <label htmlFor="nickname">{dialog ? "Plant name" : "Nickname"}</label>
-          <div className="name-field">
-            <input
-              id="nickname"
-              ref={nicknameInput}
-              required
-              maxLength={300}
-              value={nickname}
-              aria-describedby={error ? "edit-error" : undefined}
-              onChange={(event) => {
-                generation.current++;
-                setNickname(event.target.value);
-                setNicknameOptions([]);
-                setError("");
-              }}
-            />
-            {aiEnabled && (
-              <button
-                type="button"
-                className="icon"
-                disabled={suggesting}
-                aria-busy={suggesting}
-                aria-label="Suggest nicknames"
-                title="Suggest nicknames with AI"
-                onClick={fetchNicknameSuggestions}
-              >
-                <Sparkles size={17} aria-hidden />
-              </button>
-            )}
-          </div>
-          {nicknameOptions.length > 0 && (
-            <div className="row flex-wrap">
-              {nicknameOptions.map((opt) => (
-                <button
-                  key={opt.name}
-                  type="button"
-                  className="pill"
-                  aria-pressed={nickname === opt.name}
-                  title={opt.rationale}
-                  onClick={() => setNickname(opt.name)}
-                >
-                  {opt.name}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        <label className="field">
-          Species
-          <input
-            maxLength={500}
-            value={canonicalName}
-            aria-describedby="care-kept"
-            onChange={(event) => {
-              generation.current++;
-              setSpecies(event.target.value);
-              setNicknameOptions([]);
-            }}
-          />
-        </label>
-        <p className="meta mt-1" id="care-kept" hidden={canonicalName === (species?.canonicalName ?? "")}>
-          Changing species keeps all schedules and care history. Adjust schedules in Care.
-          {aiEnabled && canonicalName && " A new species name may go to your provider for care guidance."}
-        </p>
-        {rooms.length > 0 && (
-          <label className="field">
-            Room
-            <select value={roomId ?? ""} onChange={(event) => setRoomId(event.target.value || null)}>
-              <option value="">Unassigned</option>
-              {rooms.map((room) => (
-                <option key={room.id} value={room.id}>
-                  {room.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <div className="edit-extras">
-          <details className="plant-options" open={!dialog || undefined}>
-            <summary>More details</summary>
-            <div className="space-y-3">
-              <label className="field">
-                Plant emoji
-                <input value={emoji} onChange={(event) => setEmoji(event.target.value)} maxLength={32} />
-              </label>
-              <div>
-                <Label htmlFor="pot">Pot type</Label>
-                <Input id="pot" value={potType} onChange={(e) => setPotType(e.target.value)} />
-              </div>
-              <div>
-                <Label htmlFor="pot-size">Pot diameter (cm)</Label>
-                <Input
-                  id="pot-size"
-                  type="number"
-                  min="0.1"
-                  max="10000"
-                  step="any"
-                  value={potSize}
-                  onChange={(e) => setPotSize(e.target.value)}
-                />
-              </div>
-              <div>
-                <Label htmlFor="soil">Soil mix</Label>
-                <Input id="soil" value={soilMix} onChange={(e) => setSoilMix(e.target.value)} />
-              </div>
-              <div>
-                <Label htmlFor="light">Light</Label>
-                <Input
-                  id="light"
-                  value={lightCondition}
-                  onChange={(e) => setLightCondition(e.target.value)}
-                  placeholder="bright indirect, north window…"
-                />
-              </div>
-              <div>
-                <p>Placement</p>
-                <div className="flex gap-2" role="group" aria-label="Placement">
-                  {(["indoor", "outdoor"] as const).map((p) => (
-                    <button
-                      type="button"
-                      key={p}
-                      aria-pressed={placement === p}
-                      onClick={() => setPlacement(p)}
-                      className={cn(
-                        "flex-1 min-h-11 rounded-(--radius-pill) px-4 py-2 text-[13px] font-medium capitalize transition",
-                        placement === p ? "bg-(--tint) text-(--pine)" : "bg-(--color-surface) hairline",
-                      )}
-                    >
-                      {p === "outdoor" ? "Outdoor" : "Indoor"}
-                    </button>
-                  ))}
-                </div>
-                {placement === "outdoor" && (
-                  <p className="mt-1 text-[12px] text-(--color-ink-muted)">
-                    Frost and rain alerts use the city set in Profile when weather is available.
-                  </p>
-                )}
-              </div>
-              <div>
-                <Label htmlFor="notes">Notes</Label>
-                <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
-              </div>
-            </div>
-          </details>
-          <details className="plant-options" open={!dialog || undefined}>
-            <summary>{plant.archivedAt ? "Restore or delete" : "Archive or delete"}</summary>
-            <div className="row flex-wrap">
-              {plant.archivedAt ? (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  loading={busy === "restore"}
-                  onClick={() => run("restore")}
-                >
-                  Restore
-                </Button>
-              ) : (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  loading={busy === "archive"}
-                  onClick={() => run("archive")}
-                >
-                  Archive
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant="danger"
-                loading={busy === "delete"}
-                onClick={(event) => run("delete", event.currentTarget)}
-              >
-                <Trash className="size-4" /> Delete
-              </Button>
-            </div>
-          </details>
-        </div>
-        <p role="alert" className="danger mt-2 empty:hidden" id="edit-error">
-          {error}
-        </p>
-        <div className="row foot">
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!hydrated || pending || decoding) return;
+    const form = event.currentTarget;
+    const problem = nickname.trim()
+      ? form.querySelector<HTMLInputElement>("input:invalid")
+      : form.querySelector<HTMLInputElement>("#nickname");
+    if (problem) {
+      setInvalid(problem.name as Key);
+      const section = problem.closest("details");
+      if (section) section.open = true;
+      problem.focus({ preventScroll: true });
+      problem.scrollIntoView({ block: "center", behavior: "instant" });
+      return;
+    }
+    startTransition(() => run("save"));
+  }
+
+  const actions = (
+    <div className="space-y-3">
+      <p className="meta">
+        {archived
+          ? "Care is paused. Restore this plant to resume reminders."
+          : "Archiving pauses care and keeps your photos and history."}
+        {dirty && " These actions are separate from your unsaved edits."}
+      </p>
+      <div className="row flex-wrap">
+        {archived ? (
           <Button
             type="button"
+            variant={managing ? "primary" : "secondary"}
+            loading={busy === "restore"}
+            onClick={() => startTransition(() => run("restore"))}
+          >
+            Restore
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="secondary"
+            loading={busy === "archive"}
+            onClick={(event) => run("archive", event.currentTarget)}
+          >
+            Archive
+          </Button>
+        )}
+        <Button
+          type="button"
+          variant="danger"
+          loading={busy === "delete"}
+          onClick={(event) => run("delete", event.currentTarget)}
+        >
+          <Trash className="size-4" /> Delete
+        </Button>
+      </div>
+    </div>
+  );
+  const content = managing ? (
+    actions
+  ) : (
+    <>
+      <div className="uploadblock">
+        {cover ? (
+          <div className="photo">
+            {/* eslint-disable-next-line @next/next/no-img-element -- local preview revoked on replacement */}
+            <img className="h-full w-full object-cover" src={cover.url} alt="New cover preview" />
+          </div>
+        ) : (
+          <PlantPhoto plant={{ ...plant, emoji: draft.emoji }} />
+        )}
+        <div className="min flex-1">
+          <button
+            ref={photoButton}
+            type="button"
+            className="link min-h-11"
+            aria-expanded={picking}
+            onClick={() => {
+              setPicking(!picking);
+              setPhotoError("");
+            }}
+          >
+            <Camera size={18} aria-hidden />
+            {cover || plant.heroPhotoId ? "Change photo" : "Add photo"}
+          </button>
+          {cover ? (
+            <button
+              type="button"
+              className="link min-h-11"
+              onClick={() => {
+                setCover(null);
+                setError("");
+                setPhotoError("");
+                setPicking(false);
+                photoButton.current?.focus();
+              }}
+            >
+              Remove selection
+            </button>
+          ) : (
+            <span className="meta block">Camera or library</span>
+          )}
+        </div>
+        <label className="grid shrink-0 gap-1 text-sm font-bold text-center">
+          <span>Emoji</span>
+          <Input
+            className="w-14 text-center px-1 py-2 min-h-11"
+            {...input("emoji")}
+            aria-label="Plant emoji"
+            maxLength={32}
+            onFocus={(event) => event.currentTarget.select()}
+          />
+        </label>
+      </div>
+      {picking && (
+        <PhotoPicker
+          onError={setPhotoError}
+          onDecodingChange={setDecoding}
+          disabled={pending || decoding}
+          onChoose={(photo) => {
+            setCover({ ...photo, requestId: clientRequestId() });
+            setError("");
+            setPhotoError("");
+            setPicking(false);
+            photoButton.current?.focus();
+          }}
+        />
+      )}
+      {decoding ? (
+        <p role="status" className="meta">
+          Opening photo…
+        </p>
+      ) : (
+        photoError && (
+          <p className="danger text-sm" role="alert">
+            {photoError}
+          </p>
+        )
+      )}
+      {cover && (
+        <p className="meta">Saving adds this cover to Photos. Existing pictures stay in your album.</p>
+      )}
+      <div className="field">
+        <label htmlFor="nickname">Plant name</label>
+        <div className="name-field">
+          <input id="nickname" required maxLength={300} {...input("nickname")} />
+          {aiEnabled && (
+            <button
+              type="button"
+              className="icon"
+              disabled={suggesting}
+              aria-busy={suggesting}
+              aria-label="Suggest nicknames"
+              title="Suggest nicknames with AI"
+              onClick={fetchNicknameSuggestions}
+            >
+              <Sparkles size={17} aria-hidden />
+            </button>
+          )}
+        </div>
+        {fieldError("nickname", "Enter a plant name.")}
+        {suggesting && (
+          <span role="status" className="meta">
+            Finding names…
+          </span>
+        )}
+        {nicknameOptions.length > 0 && (
+          <div className="row flex-wrap">
+            {nicknameOptions.map((opt) => (
+              <button
+                key={opt.name}
+                type="button"
+                className="pill"
+                aria-pressed={nickname === opt.name}
+                title={opt.rationale}
+                onClick={() => {
+                  change("nickname", opt.name);
+                  document.getElementById("nickname")?.focus();
+                }}
+              >
+                {opt.name}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <label className="field">
+        Species
+        <input
+          maxLength={500}
+          {...input("canonicalName")}
+          aria-describedby={canonicalName !== initial.canonicalName ? "care-kept" : undefined}
+        />
+      </label>
+      {canonicalName !== initial.canonicalName && (
+        <p className="meta mt-1" id="care-kept">
+          Changing species keeps all schedules and care history. Adjust schedules in Care.
+          {aiEnabled &&
+            canonicalName.trim() &&
+            " A new species name may go to your provider for care guidance."}
+        </p>
+      )}
+      <PlantRoom rooms={rooms} value={draft.roomId} onChange={(room) => change("roomId", room)} />
+      <div className="edit-extras">
+        <details open={!dialog || details || undefined}>
+          <summary ref={conditions} id="conditions">
+            <Sprout />
+            Growing conditions
+            <ChevronDown />
+          </summary>
+          <div className="space-y-3">
+            <div>
+              <p className="mb-1.5 text-sm font-bold">Placement</p>
+              <div className="flex gap-2" role="group" aria-label="Placement">
+                {(["indoor", "outdoor"] as const).map((p) => (
+                  <Button
+                    type="button"
+                    key={p}
+                    variant={placement === p ? "tinted" : "secondary"}
+                    aria-pressed={placement === p}
+                    onClick={() => change("placement", p)}
+                    className="flex-1"
+                  >
+                    {p === "outdoor" ? "Outdoor" : "Indoor"}
+                  </Button>
+                ))}
+              </div>
+              {placement === "outdoor" && (
+                <p className="mt-1 meta">
+                  Frost and rain alerts use the city set in Profile when weather is available.
+                </p>
+              )}
+            </div>
+            <div>
+              <Label htmlFor="light">Light</Label>
+              <Input
+                id="light"
+                {...input("lightCondition")}
+                maxLength={500}
+                placeholder="Bright indirect, north window…"
+              />
+            </div>
+            <div>
+              <Label htmlFor="pot">Pot type</Label>
+              <Input id="pot" {...input("potType")} maxLength={500} />
+            </div>
+            <div>
+              <Label htmlFor="pot-size">Pot diameter (cm)</Label>
+              <Input
+                id="pot-size"
+                type="number"
+                inputMode="decimal"
+                min="0.1"
+                max="10000"
+                step="any"
+                {...input("potDiameterCm")}
+              />
+              {fieldError("potDiameterCm", "Enter 0.1 to 10,000 cm, or leave the diameter blank.")}
+            </div>
+            <div>
+              <Label htmlFor="soil">Soil mix</Label>
+              <Input id="soil" {...input("soilMix")} maxLength={500} />
+            </div>
+          </div>
+        </details>
+        <details open={!dialog || undefined}>
+          <summary>
+            <NotebookPen />
+            Origin and notes
+            <ChevronDown />
+          </summary>
+          <div className="space-y-3">
+            <PlantSource
+              value={draft.acquisitionSource}
+              onChange={(value) => change("acquisitionSource", value)}
+              onClear={() => change("acquisitionSource", null)}
+            />
+            <div>
+              <Label htmlFor="since">In your garden since</Label>
+              <Input id="since" type="date" max="9999-12-31" {...input("acquisitionDay")} />
+              {fieldError("acquisitionDay", "Enter a valid date or leave it blank.")}
+            </div>
+            <div>
+              <Label htmlFor="notes">Notes</Label>
+              <Textarea id="notes" maxLength={50000} {...input("notes")} />
+            </div>
+          </div>
+        </details>
+        <details>
+          <summary>
+            <Archive />
+            {archived ? "Restore or delete" : "Archive or delete"}
+            <ChevronDown />
+          </summary>
+          {actions}
+        </details>
+      </div>
+    </>
+  );
+
+  const fields = (
+    <form
+      className="plant-form plant-edit"
+      noValidate
+      onSubmit={submit}
+      onKeyDown={(e) => {
+        if (!managing && e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) {
+          e.preventDefault();
+          e.currentTarget.requestSubmit();
+        }
+      }}
+    >
+      <div
+        className="edit-scroll"
+        onFocus={(event) => {
+          if (event.target.matches("input:not([type=radio]), textarea, select"))
+            event.target.scrollIntoView({ block: "nearest", behavior: "instant" });
+        }}
+      >
+        <fieldset className="min-w-0" disabled={!hydrated || pending}>
+          {content}
+        </fieldset>
+      </div>
+      <div className="edit-footer">
+        {error && (
+          <p role="alert" className="danger text-sm mb-2">
+            {error}
+          </p>
+        )}
+        <div className="row">
+          <Button
+            type="button"
+            disabled={!hydrated || pending}
             variant="secondary"
             className="flex-1"
             onClick={(event) => void close(event.currentTarget)}
           >
             Cancel
           </Button>
-          <Button type="submit" className="flex-1" loading={submitting || busy === "save"}>
-            Save changes
-          </Button>
+          {!managing && (
+            <Button
+              type="submit"
+              className="flex-1"
+              disabled={!hydrated || pending || decoding}
+              loading={busy === "save" || (returning && !managing)}
+            >
+              Save changes
+            </Button>
+          )}
         </div>
-      </fieldset>
+      </div>
     </form>
   );
   if (!dialog) return fields;
   return (
     <Dialog
       open
-      title="Edit plant"
-      focusSelector="#nickname"
+      className="plant-edit-dialog"
+      title={managing ? plant.nickname : "Edit plant"}
+      focusSelector={managing ? "fieldset button" : details ? "#conditions" : "#nickname"}
       busy={pending}
       onOpenChange={(next) => {
         if (!next) void close();
       }}
-      restoreFocus={() => document.getElementById("edit-plant")?.focus({ preventScroll: true })}
+      restoreFocus={() => {
+        // The intercepted editor is gone now. Refreshing it before the
+        // underlying plant returns can hard-navigate to the standalone form.
+        if (refreshOnClose.current) router.refresh();
+        const source = document.getElementById(
+          managing && !refreshOnClose.current ? "edit-manage" : details ? "edit-details" : "edit-plant",
+        );
+        (source ?? document.getElementById("edit-plant"))?.focus({ preventScroll: true });
+      }}
     >
       {fields}
     </Dialog>

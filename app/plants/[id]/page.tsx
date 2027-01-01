@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { captureError } from "@/lib/logger";
 import { PlantAssignments } from "@/components/plant/PlantAssignments";
 import { organization } from "@/lib/organization";
@@ -85,12 +84,7 @@ export default async function PlantDetailPage({ params }: { params: Promise<{ id
           <p>
             <strong>Archived</strong> · Care is paused.
           </p>
-          <Link
-            className="py-3 font-medium text-(--color-leaf-700) underline"
-            href={`/plants/${plant.id}/edit`}
-          >
-            Restore or delete
-          </Link>
+          <EditPlantLink id={plant.id} section="manage" />
         </div>
       )}
       <div className="plantpage">

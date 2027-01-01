@@ -1,3 +1,4 @@
+import { EditPlantLink } from "./EditPlantLink";
 import { format } from "date-fns";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/Card";
 import { QuickLogTile } from "@/components/today/QuickLogTile";
@@ -132,8 +133,9 @@ export function PlantOverview({
           </>
         )}
         <Card>
-          <CardHeader>
+          <CardHeader className="between">
             <CardTitle>About</CardTitle>
+            <EditPlantLink id={plant.id} section="details" />
           </CardHeader>
           <CardBody>
             <dl className="grid grid-cols-2 gap-y-3 text-[14px]">
@@ -173,7 +175,7 @@ export function PlantOverview({
               <dd className="text-right capitalize">{plant.acquisitionSource ?? "—"}</dd>
               <dt className="text-(--color-ink-muted)">Since</dt>
               <dd className="text-right">
-                {plant.acquisitionDate ? new Date(plant.acquisitionDate).toLocaleDateString() : "—"}
+                {plant.acquisitionDate != null ? format(plant.acquisitionDate, "MMM d, yyyy") : "—"}
               </dd>
             </dl>
           </CardBody>

@@ -13,12 +13,14 @@ export type Preview = { file: File; url: string };
 export function PhotoPicker({
   onChoose,
   onError,
+  onDecodingChange,
   disabled = false,
   camera = "Take a photo",
   library = "Pick from library",
 }: {
   onChoose: (photo: Preview) => void;
   onError: (reason: string) => void;
+  onDecodingChange?: (decoding: boolean) => void;
   disabled?: boolean;
   camera?: string;
   library?: string;
@@ -30,8 +32,9 @@ export function PhotoPicker({
   useEffect(
     () => () => {
       generation.current++;
+      onDecodingChange?.(false);
     },
-    [],
+    [onDecodingChange],
   );
 
   async function pick(e: React.ChangeEvent<HTMLInputElement>) {
@@ -39,7 +42,11 @@ export function PhotoPicker({
     e.target.value = "";
     if (!file) return;
     const id = ++generation.current;
-    if (!validPhoto(file)) return onError(PHOTO_REQUIREMENTS);
+    if (!validPhoto(file)) {
+      onDecodingChange?.(false);
+      return onError(PHOTO_REQUIREMENTS);
+    }
+    onDecodingChange?.(true);
     const url = URL.createObjectURL(file);
     try {
       const image = new Image();
@@ -48,14 +55,17 @@ export function PhotoPicker({
       if (image.naturalWidth * image.naturalHeight > 50000000) throw Error("Photo too large");
     } catch {
       URL.revokeObjectURL(url);
-      if (id === generation.current)
+      if (id === generation.current) {
+        onDecodingChange?.(false);
         onError("Could not open this image. Choose a readable photo up to 50 megapixels.");
+      }
       return;
     }
     if (id !== generation.current) {
       URL.revokeObjectURL(url);
       return;
     }
+    onDecodingChange?.(false);
     onChoose({ file, url });
   }
   return (
@@ -63,11 +73,7 @@ export function PhotoPicker({
       <input hidden type="file" ref={take} accept={ACCEPT_PHOTO} capture="environment" onChange={pick} />
       <input hidden type="file" ref={choose} accept={ACCEPT_PHOTO} onChange={pick} />
       <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          disabled={!hydrated || disabled}
-          onClick={() => take.current?.click()}
-        >
+        <Button type="button" disabled={!hydrated || disabled} onClick={() => take.current?.click()}>
           <Camera className="size-4" />
           {camera}
         </Button>

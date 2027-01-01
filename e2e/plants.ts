@@ -42,7 +42,7 @@ test("a slow startup keeps the photo chooser and standalone editor disabled unti
     await expect(button(page, "Save plant")).toBeDisabled();
     const href = "/plants/" + fixture.ids[0] + "/edit";
     await page.goto(href);
-    const nickname = page.getByRole("textbox", { name: "Nickname", exact: true });
+    const nickname = page.getByRole("textbox", { name: "Plant name", exact: true });
     await expect(nickname).toBeDisabled();
     await expect(button(page, "Save changes")).toBeDisabled();
     await page.unroute(script);
@@ -78,8 +78,8 @@ test("Add by photo without AI handles decode failure, a repeated file and a lost
     await button(page, "Change photo").click();
     await pick(page, "Pick from library", photo);
     await expect(nickname).toHaveValue("Lemon fern");
-    await button(page, "gifted").click();
-    const selected = button(page, "gifted");
+    await button(page, "Gifted").click();
+    const selected = button(page, "Gifted");
     await expect(selected).toHaveAttribute("aria-pressed", "true");
     await evidence(page, info, "add-photo");
     await dropSaveResponse(page, "/plants/new");
@@ -514,6 +514,129 @@ test("photo cover, full-size retry, dismissal and replacement agree in Timeline,
   }
 });
 
+for (const mode of ["dialog", "reloaded page"]) {
+  test(
+    "editing from a plant tab in the " + mode + " returns to the tab, then Back reaches the filtered garden",
+    async ({ page }) => {
+      const fixture = await fixtureGarden(page);
+      const garden = "/plants?q=Fern";
+      const target = "/plants/" + fixture.ids[0];
+      try {
+        await page.goto(garden);
+        await page.locator("main a.plantcard").first().click();
+        await page.getByRole("tab", { name: "Photos" }).click();
+        const edit = page.getByRole("link", { name: "Edit", exact: true });
+        await edit.press("Enter");
+        await expect(page).toHaveURL(target + "/edit?tab=photos");
+        if (mode === "reloaded page") await page.reload();
+        await page.getByRole("textbox", { name: "Plant name" }).fill("Fern in the hall");
+        await button(page, "Save changes").tap();
+        await expect(page).toHaveURL(target + "?tab=photos");
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fern in the hall");
+        await expect(edit).toBeFocused();
+        await page.goBack();
+        await expect(page).toHaveURL(garden);
+        await expect(page.locator("main a.plantcard").first()).toContainText("Fern in the hall");
+        await page.goForward();
+        await expect(page).toHaveURL(target + "?tab=photos");
+        await expect(page.getByRole("tab", { name: "Photos" })).toHaveAttribute("aria-selected", "true");
+      } finally {
+        await fixture.dispose();
+      }
+    },
+  );
+}
+
+test("editor waits for a chosen cover and recovers from a bad photo without losing text", async ({
+  page,
+}) => {
+  const fixture = await fixtureGarden(page);
+  try {
+    await page.goto("/plants/" + fixture.ids[0]);
+    await page.getByRole("link", { name: "Edit", exact: true }).tap();
+    const name = page.getByRole("textbox", { name: "Plant name" });
+    await name.fill("Hall fern");
+    await button(page, "Add photo").tap();
+    await page.evaluate(() => {
+      const decode = Image.prototype.decode;
+      Image.prototype.decode = async function () {
+        if (this.src.startsWith("blob:")) {
+          Image.prototype.decode = decode;
+          await new Promise<void>((resolve) =>
+            window.addEventListener("resume-decode", () => resolve(), { once: true }),
+          );
+        }
+        return decode.call(this);
+      };
+    });
+    const photo = await image();
+    await pick(page, "Pick from library", { ...photo, buffer: Buffer.from("no pixels") });
+    const save = button(page, "Save changes");
+    await expect(save).toBeDisabled();
+    await page.evaluate(() => window.dispatchEvent(new Event("resume-decode")));
+    await expect(page.getByRole("alert").filter({ hasText: "Could not open" })).toBeInViewport();
+    await expect(name).toHaveValue("Hall fern");
+    await expect(save).toBeEnabled();
+    await pick(page, "Pick from library", photo);
+    await expect(page.getByRole("img", { name: "New cover preview" })).toBeVisible();
+    await button(page, "Remove selection").tap();
+    await expect(button(page, "Add photo")).toBeFocused();
+    await expect(name).toHaveValue("Hall fern");
+  } finally {
+    await fixture.dispose();
+  }
+});
+
+test("Edit details exposes growing conditions, validates hidden fields and saves only deliberate changes", async ({
+  page,
+}, info) => {
+  const fixture = await fixtureGarden(page);
+  const id = fixture.ids[0];
+  const path = "/plants/" + id;
+  try {
+    await page.setViewportSize({ width: 320, height: 620 });
+    await page.goto(path);
+    const edit = page.getByRole("link", { name: "Edit details", exact: true });
+    await edit.click();
+    const editor = page.getByRole("dialog", { name: "Edit plant" });
+    const save = button(page, "Save changes");
+    const diameter = editor.getByLabel("Pot diameter (cm)");
+    await expect(diameter).toBeVisible();
+    await diameter.fill("-1");
+    await editor.getByText("Growing conditions", { exact: true }).click();
+    await expect(diameter).toBeHidden();
+    await expect(save).toBeInViewport({ ratio: 1 });
+    await save.tap();
+    await expect(diameter).toBeFocused();
+    await expect(diameter).toHaveAttribute("aria-invalid", "true");
+    await expect(editor.getByRole("alert")).toBeInViewport();
+    await diameter.fill("12.5");
+    await editor.getByText("Origin and notes", { exact: true }).click();
+    await editor.getByRole("button", { name: "Gifted", exact: true }).tap();
+    await editor.getByLabel("In your garden since").fill("2024-02-29");
+    await editor.getByLabel("Notes", { exact: true }).fill("A gift from Maya");
+    await expect(save).toBeInViewport({ ratio: 1 });
+    await expect(editor.getByLabel("Notes", { exact: true })).toBeInViewport({ ratio: 1 });
+    await evidence(page, info, "edit-origin");
+    await fixture.db.query("UPDATE plants SET nickname='Fern in another tab' WHERE id=$1", [id]);
+    await save.tap();
+    await expect(page).toHaveURL(path);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fern in another tab");
+    await expect(edit).toBeFocused();
+    await expect(page.getByText("A gift from Maya", { exact: true })).toBeVisible();
+    const {
+      rows: [plant],
+    } = await fixture.db.query(
+      "SELECT acquisition_source,acquisition_date,pot_diameter_cm FROM plants WHERE id=$1",
+      [id],
+    );
+    expect(plant).toMatchObject({ acquisition_source: "gifted", pot_diameter_cm: 12.5 });
+    expect(new Date(Number(plant.acquisition_date)).toISOString().slice(0, 10)).toBe("2024-02-29");
+  } finally {
+    await fixture.dispose();
+  }
+});
+
 test("editor preserves unsaved work on Back, validates fields and keeps custom care through archive and restore", async ({
   page,
 }, info) => {
@@ -532,7 +655,7 @@ test("editor preserves unsaved work on Back, validates fields and keeps custom c
   );
   const target = "/plants/" + id;
   const care = target + "?tab=care";
-  const name = page.getByRole("textbox", { name: "Nickname", exact: true });
+  const name = page.getByRole("textbox", { name: "Plant name", exact: true });
   const edit = page.getByRole("link", { name: "Edit", exact: true });
   const species = "Testus aromaticus";
   const field = (label: string) => page.getByLabel(label, { exact: true });
@@ -564,7 +687,8 @@ test("editor preserves unsaved work on Back, validates fields and keeps custom c
     await name.fill("   ");
     await name.press("Enter");
     await expect(name).toBeFocused();
-    await expect(page.getByRole("alert").filter({ hasText: "nickname" })).toBeVisible();
+    await expect(name).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByRole("alert").filter({ hasText: "plant name" })).toBeInViewport();
     await name.fill("Draft Thyme");
     await button(page, "Cancel").click();
     await expect(page.getByRole("dialog")).toContainText("Discard unsaved");
@@ -585,7 +709,7 @@ test("editor preserves unsaved work on Back, validates fields and keeps custom c
     await field("Plant emoji").fill("🌿");
     await field("Species").fill(species);
     await expect(page.getByText(/Changing species keeps/)).toBeVisible();
-    await page.getByRole("combobox", { name: "Room", exact: true }).selectOption(room.id);
+    await page.getByRole("radio", { name: "Test ledge", exact: true }).check();
     await field("Pot type").fill("Terracotta");
     await field("Pot diameter (cm)").fill("19.5");
     await field("Soil mix").fill("Loam");
@@ -615,6 +739,9 @@ test("editor preserves unsaved work on Back, validates fields and keeps custom c
     await edit.click();
     await page.getByText("Archive or delete", { exact: true }).click();
     await button(page, "Archive").click();
+    const archive = page.getByRole("dialog", { name: "Archive Draft Thyme?" });
+    await expect(archive).toContainText("reminders");
+    await archive.getByRole("button", { name: "Archive plant" }).click();
     await expect(button(page, "Restore")).toBeVisible();
     expect((await stored()).archived_at).toBeTruthy();
     await page.goto("/");
@@ -627,18 +754,21 @@ test("editor preserves unsaved work on Back, validates fields and keeps custom c
     await expect(page).toHaveURL(target);
     await expect(page.getByRole("main").getByText("Archived", { exact: true })).toBeVisible();
     await expect(button(page, /Mark water done/i)).toHaveCount(0);
+    await page.getByRole("tab", { name: "Info", exact: true }).click();
     await page.getByRole("link", { name: "Restore or delete" }).click();
-    await page
-      .getByRole("dialog", { name: "Edit plant" })
-      .getByText("Restore or delete", { exact: true })
-      .click();
+    await expect(button(page, "Restore")).toBeInViewport();
     await button(page, "Restore").click();
-    await expect(button(page, "Archive")).toBeVisible();
+    await expect(page).toHaveURL(target + "?tab=info");
+    await expect(edit).toBeFocused();
+    await expect(button(page, "Archive plant")).toBeVisible();
     expect((await stored()).archived_at).toBe(null);
     expect(await intervals()).toEqual(before);
     await page.goto("/");
     await expect(page.getByRole("link", { name: /Draft Thyme/ }).first()).toBeVisible();
     await page.goto(target + "/edit");
+    await expect(button(page, "Save changes")).toBeEnabled();
+    await expect(button(page, "Delete")).toHaveCount(0);
+    await page.getByRole("main").getByText("Archive or delete", { exact: true }).click();
     await button(page, "Delete").click();
     await expect(page.getByRole("dialog")).toContainText("Draft Thyme");
     await page.keyboard.press("Escape");
@@ -928,7 +1058,7 @@ test("Add and Edit preserve the garden, discard safely and save one reminder and
     await expect(editor.getByRole("textbox", { name: "Plant name", exact: true })).toBeFocused();
     await evidence(page, info, "edit-sheet");
     await editor.getByRole("textbox", { name: "Plant name", exact: true }).fill("Kitchen fig");
-    await editor.getByRole("button", { name: "Change photo" }).click();
+    await editor.getByRole("button", { name: "Add photo" }).click();
     await pick(page, "Pick from library", await image());
     await expect(editor.getByRole("img", { name: "New cover preview" })).toBeVisible();
     await dropSaveResponse(page, "/plants/" + id + "/edit");

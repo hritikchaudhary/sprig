@@ -3,6 +3,7 @@ import { redirect, RedirectType } from "next/navigation";
 import { eq, and } from "drizzle-orm";
 import { unscopedDb } from "@/lib/db";
 import { requireUserId } from "@/lib/tenant";
+import { gardenDueAt } from "@/lib/civil-day";
 import { storePhoto } from "@/lib/photo-write";
 import { plants, schedules, species } from "@/db/schema";
 import { hasOwnerConflict, ownershipError } from "@/lib/garden-ownership";
@@ -31,7 +32,7 @@ async function persistPlantEdit(
   id: string,
   patch: PlantPatch,
   cover: Cover | undefined,
-  confirmation: "receipt" | "current",
+  confirmation: "receipt" | "current" | "dialog",
 ) {
   const userId = await requireUserId();
   const parsed = plantFields.safeParse(patch);
@@ -62,7 +63,7 @@ async function persistPlantEdit(
     // An idempotent receipt only proves the earlier operation committed.
     // The editor may have changed after the reply was lost. Verify the
     // intended fields and cover before dismissing it.
-    if (confirmation === "current") {
+    if (confirmation !== "receipt") {
       const [current] = await unscopedDb
         .select({ plant: plants, canonicalName: species.canonicalName })
         .from(plants)
@@ -82,7 +83,7 @@ async function persistPlantEdit(
     }
     // Refreshing on a rejected receipt reloads the standalone editor
     // and discards the unconfirmed draft in the intercepted dialog.
-    refreshCare(id);
+    if (confirmation !== "dialog") refreshCare(id);
     return ok(null);
   }
   // Correcting the label never rewrites a gardener's schedules.
@@ -92,26 +93,31 @@ async function persistPlantEdit(
     .where(target)
     .returning({ id: plants.id });
   if (!row) return err("Plant not found.");
-  refreshCare(id);
+  if (confirmation !== "dialog") refreshCare(id);
   return ok(null);
 }
 
-// Keep navigation in the same response as revalidation. In an intercepted
-// editor, revalidating and then starting a second client navigation can
-// trigger a document reload of the direct /edit route.
+// A dialog closes back to its existing plant entry. A direct edit link
+// needs its own destination, returned with the revalidated page.
 export async function savePlantEdit(
   id: string,
-  patch: PlantPatch,
+  patch: PlantPatch & { acquisitionDay?: string | null },
   cover: Cover | undefined,
-  tab: string | null,
+  tab?: string | null,
 ) {
-  const result = await persistPlantEdit(id, patch, cover, "current");
-  if (!result.ok) return result;
+  const { acquisitionDay, ...fields } = patch;
+  if (acquisitionDay !== undefined) {
+    const date = acquisitionDay === null ? null : gardenDueAt(acquisitionDay);
+    if (acquisitionDay !== null && date === null) return err("Enter a valid date or clear it.");
+    fields.acquisitionDate = date;
+  }
+  const result = await persistPlantEdit(id, fields, cover, tab === undefined ? "dialog" : "current");
+  if (!result.ok || tab === undefined) return result;
   const suffix = tab && ["timeline", "info", "photos", "care"].includes(tab) ? "?tab=" + tab : "";
   redirect("/plants/" + encodeURIComponent(id) + suffix, RedirectType.replace);
 }
 
-async function setArchived(id: string, archivedAt: number | null) {
+async function setArchived(id: string, archivedAt: number | null, dialog: boolean) {
   const userId = await requireUserId();
   const result = await unscopedDb.transaction(async (tx) => {
     const target = and(eq(plants.id, id), eq(plants.userId, userId));
@@ -129,18 +135,18 @@ async function setArchived(id: string, archivedAt: number | null) {
     return ok(null);
   });
   if (!result.ok) return result;
-  refreshCare(id);
+  if (!dialog) refreshCare(id);
   return ok(null);
 }
 
-export async function archivePlant(id: string) {
-  return setArchived(id, Date.now());
+export async function archivePlant(id: string, dialog = false) {
+  return setArchived(id, Date.now(), dialog);
 }
-export async function restorePlant(id: string) {
-  return setArchived(id, null);
+export async function restorePlant(id: string, dialog = false) {
+  return setArchived(id, null, dialog);
 }
 
-export async function deletePlant(id: string): Promise<Result<{ warning: string | null }>> {
+export async function deletePlant(id: string, dialog = false): Promise<Result<{ warning: string | null }>> {
   const userId = await requireUserId();
   const result = await unscopedDb.transaction(async (tx) => {
     const target = and(eq(plants.id, id), eq(plants.userId, userId));
@@ -155,7 +161,7 @@ export async function deletePlant(id: string): Promise<Result<{ warning: string 
     return ok(null);
   });
   if (!result.ok) return result;
-  refreshCare(id);
+  if (!dialog) refreshCare(id);
   try {
     await deletePlantImages(id);
   } catch {

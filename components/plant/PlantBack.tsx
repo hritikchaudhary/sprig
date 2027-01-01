@@ -32,7 +32,7 @@ function subscribe(onChange: () => void) {
 
 // Skip earlier visits to this plant and its editor. A deep link or an
 // unrelated previous page always gets a working link back to the garden.
-function originForPlant() {
+export function originForPlant(path = location.pathname) {
   const nav = navigationHistory();
   const index = nav?.currentEntry?.index;
   if (!nav || index === undefined) return;
@@ -44,11 +44,32 @@ function originForPlant() {
     if (!entry.url) return;
     const url = new URL(entry.url);
     if (url.origin !== location.origin) return;
-    if (url.pathname === location.pathname || url.pathname === location.pathname + "/edit") continue;
+    if (url.pathname === path || url.pathname === path + "/edit") continue;
     if (destinations.has(url.pathname))
       return { href: url.pathname + url.search + url.hash, delta: entry.index - index };
     return;
   }
+}
+
+export function adjacentEntry(delta: -1 | 1) {
+  const nav = navigationHistory();
+  const index = nav?.currentEntry?.index;
+  if (!nav || index == null) return;
+  const entry = nav.entries().find((item) => item.index === index + delta);
+  if (!entry?.url) return;
+  const url = new URL(entry.url);
+  if (url.origin === location.origin) return url;
+}
+
+// Reloading an intercepted editor turns it into a standalone page but
+// leaves the original plant immediately behind it in browser history.
+export function previousIsPlant(href: string) {
+  const previous = adjacentEntry(-1);
+  const destination = new URL(href, location.origin);
+  return (
+    previous?.pathname === destination.pathname &&
+    (previous.searchParams.get("tab") ?? "overview") === (destination.searchParams.get("tab") ?? "overview")
+  );
 }
 
 function backHref() {
