@@ -1,15 +1,27 @@
 "use client";
 import * as Toast from "@radix-ui/react-toast";
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useState, type ComponentProps, type ReactNode } from "react";
 import { CircleCheck, AlertCircle, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// Radix pauses both timers on focus and hover. F8 reaches the viewport.
+// F8 reaches the viewport. Give actionable notices more time.
 const AUTO_DISMISS_MS = 5000;
-// Toasts carrying an Undo action linger a little longer (the undo window) but
-// still auto-dismiss. Radix PAUSES this timer while the toast is hovered or
-// focused, so the Undo stays reachable when the user reaches for it.
 const ACTION_DISMISS_MS = 7000;
+
+function ToastRoot({ duration, ...props }: ComponentProps<typeof Toast.Root>) {
+  const [focused, setFocused] = useState(false);
+  // Radix resumes timers on window focus, even if Undo still has keyboard focus.
+  return (
+    <Toast.Root
+      {...props}
+      duration={focused ? Infinity : duration}
+      onFocusCapture={() => setFocused(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+      }}
+    />
+  );
+}
 
 type ToastTone = "success" | "error" | "info";
 type ToastItem = {
@@ -71,13 +83,11 @@ export function ToasterProvider({ children }: { children: ReactNode }) {
       <Toast.Provider duration={AUTO_DISMISS_MS} swipeDirection="down" label="Notifications">
         {children}
         {items.map((item) => (
-          <Toast.Root
+          <ToastRoot
             key={item.id}
             // Keep the latest action at the visible bottom of the reversed
             // stack. Radix still traverses the newest DOM item first on F8.
             style={{ order: -item.id }}
-            // Action (Undo) toasts auto-dismiss after a longer window; Radix
-            // pauses this timer on hover/focus so the Undo stays reachable.
             duration={item.action ? ACTION_DISMISS_MS : AUTO_DISMISS_MS}
             // Errors announce assertively (interrupt other screen-reader
             // speech); successes/info announce politely.
@@ -125,7 +135,7 @@ export function ToasterProvider({ children }: { children: ReactNode }) {
                 </Toast.Close>
               </>
             )}
-          </Toast.Root>
+          </ToastRoot>
         ))}
         <Toast.Viewport
           aria-label="Sprig notifications (F8)"
