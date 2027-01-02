@@ -148,6 +148,7 @@ test("finder shows its empty state and recovers from a failed load with Retry se
     await interruptAction(page, "/");
     await trigger.tap();
     await expect(dialog.getByRole("alert")).toContainText("Couldn’t load your garden");
+    await expect(dialog.getByRole("searchbox", { name: "Search by plant or room" })).toBeFocused();
     await dialog.getByRole("button", { name: "Retry search" }).click();
     await expect(dialog.getByRole("heading", { name: "Your garden is empty" })).toBeVisible();
     // Radix hides the header from assistive technology while the finder

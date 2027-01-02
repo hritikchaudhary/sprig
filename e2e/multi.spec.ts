@@ -92,10 +92,17 @@ test("multi-user sign-up, protected route and sign-out", async ({ page }, info) 
   await expect(page).toHaveURL(/settings\/notifications/);
   await page.evaluate(() => localStorage.setItem("test-device", "enabled"));
   const other = await page.context().newPage();
+  await fakePush(other);
+  await other.setViewportSize({ width: 320, height: 710 });
   await other.goto("/settings");
   await expect(other.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
-  await expect(other.getByRole("button", { name: "Sign out" })).toBeVisible();
-  await page.getByRole("button", { name: /Sign out/ }).click();
+  const settingsSignOut = other.getByRole("button", { name: "Sign out", exact: true });
+  await expect(settingsSignOut).toBeVisible();
+  await expect(settingsSignOut).toHaveText("Sign out");
+  await expect(settingsSignOut).toHaveCount(1);
+  await expect(settingsSignOut).toBeInViewport({ ratio: 1 });
+  await evidence(other, info, "settings-account-320");
+  await settingsSignOut.tap();
   await expect(page).toHaveURL(/sign-in/);
   await expect(other).toHaveURL(/sign-in/);
   await other.close();
@@ -115,6 +122,7 @@ import { browserDatabase, evidence } from "./garden";
 import sharp from "sharp";
 test("validation, provider failure, session expiry and a second account on one device", async ({ page }) => {
   test.setTimeout(75000);
+  await fakePush(page);
   const blocked: string[] = [];
   page.on("requestfailed", (req) => {
     if (req.failure()?.errorText === "csp" && new URL(req.url()).pathname.startsWith("/_next/static"))
@@ -210,8 +218,13 @@ test("validation, provider failure, session expiry and a second account on one d
     await page.goto("/plants/" + plant + "?tab=timeline");
     await expect(button("Sign out")).toBeVisible();
     await page.getByRole("textbox", { name: "Journal note" }).fill("Private draft");
+    await page.evaluate(() => {
+      localStorage.setItem("test-device", "enabled");
+      window.mockPush.denyRemoval(true);
+    });
     await button("Sign out").click();
-    await expect(page).toHaveURL(/sign-in/);
+    await expect(page).toHaveURL(/sign-in\?checkPush=1$/);
+    await expect(page.getByRole("alert").filter({ hasText: "Push removal could not be confirmed" })).toBeVisible();
     await create(randomUUID() + "@example.test");
     expect((await page.request.get(url)).status()).toBe(404);
     await page.goto("/plants/" + plant);

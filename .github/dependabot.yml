@@ -8,7 +8,14 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
+    # Match the minimum supported Node runtime. Security updates remain enabled.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
       react:
         patterns:
           - "react"
@@ -29,6 +36,8 @@ updates:
           - "@radix-ui/*"
       dev-dependencies:
         dependency-type: development
+        # Check major toolchain migrations against their peers individually.
+        update-types: ["minor", "patch"]
 
   # GitHub Actions — pin action versions and bump them on a schedule.
   - package-ecosystem: github-actions

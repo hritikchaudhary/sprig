@@ -7,3 +7,14 @@ export function clearSetup() {
     /* Storage may be unavailable. */
   }
 }
+
+// One sign-out can reach this document via the button, BroadcastChannel and
+// storage. A second navigation would cancel the first and lose its warning.
+let signingOut = false;
+export function finishSignOut(deviceCleared = true) {
+  if (signingOut) return;
+  clearSetup();
+  if (location.pathname === "/sign-in") return;
+  signingOut = true;
+  location.replace(deviceCleared ? "/sign-in" : "/sign-in?checkPush=1");
+}

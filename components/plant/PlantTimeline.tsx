@@ -2,7 +2,7 @@
 import { clientRequestId } from "@/lib/client-request-id";
 import { useGardenZone } from "@/components/GardenTime";
 import { gardenDay, gardenDate, gardenTimestamp } from "@/lib/garden-time";
-import { useState, useRef, useTransition } from "react";
+import { useLayoutEffect, useState, useRef, useTransition } from "react";
 
 import type { Photo, Plant, Schedule, CareLogEntry } from "@/db/schema";
 import { Glyph } from "@/components/ui/Glyph";
@@ -48,6 +48,12 @@ export function PlantTimeline({ timeline, photos, plant, schedules, preview = fa
   const [pending, start] = useTransition();
   const [status, setStatus] = useState("");
   const confirm = useConfirm();
+
+  // Keep text typed into the server-rendered field before onChange was attached.
+  useLayoutEffect(() => {
+    const initial = editor.current?.value;
+    if (initial) setNoteBody(initial);
+  }, []);
 
   const current = new Map(schedules.map((s) => [s.id, s]));
   // History deletion is always separate. Only the latest change to a still

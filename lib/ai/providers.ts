@@ -6,7 +6,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
-import type { LanguageModelV3 } from "@ai-sdk/provider";
+import type { LanguageModelV4 } from "@ai-sdk/provider";
 import type { ProviderCredential } from "@/db/schema";
 import { decrypt } from "./crypto";
 import { PROVIDER_CATALOG } from "./catalog";
@@ -261,7 +261,7 @@ function hostBoundFetch(boundHost: string | null): typeof fetch {
 export async function modelFor(
   cred: ProviderCredential,
   modelOverride?: string | null,
-): Promise<LanguageModelV3> {
+): Promise<LanguageModelV4> {
   const meta = PROVIDER_CATALOG[cred.provider];
   const model =
     modelOverride ?? cred.defaultModel ?? meta.defaultModel ?? "";

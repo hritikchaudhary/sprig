@@ -162,12 +162,15 @@ test("an interrupted Done retry returns one completion and an accessible Undo", 
     await expect(page.getByRole("alert").filter({ hasText: /retry/i })).toBeVisible();
     const beforeRetry = await log();
     expect(beforeRetry).toHaveLength(1);
+    await expect(done).toBeEnabled();
     await done.press("Enter");
     const undo = page.getByRole("button", { name: "Undo", exact: true });
     await expect(undo).toBeVisible();
     expect(await log()).toEqual(beforeRetry);
     await undo.press("Enter");
+    await expect(page.getByRole("listitem").filter({ hasText: "Care restored" })).toBeVisible();
     await expect(done).toBeVisible();
+    await expect(done).toBeEnabled();
     expect(await schedule()).toEqual(prior);
     expect(await log()).toHaveLength(0);
   } finally {
@@ -347,13 +350,21 @@ test("pull and keyboard refresh share a real pending interval and preserve an un
   page,
 }) => {
   const fixture = await fixtureGarden(page, { name: "Dill" });
+  const scripts = Promise.withResolvers<void>();
   let release: () => void = () => {};
   try {
     const path = "/plants/" + fixture.ids[0];
-    await page.goto(path + "?tab=timeline");
+    // The server-rendered editor can accept typing before React is ready.
+    await page.route(/\/_next\/static\/.*\.js(?:\?|$)/, async (route) => {
+      await scripts.promise;
+      await route.continue();
+    });
+    await page.goto(path + "?tab=timeline", { waitUntil: "commit" });
     const note = page.getByRole("textbox", { name: "Journal note" });
     await note.fill("Keep this draft");
     await note.blur();
+    scripts.resolve();
+    await expect(page.getByRole("button", { name: "Add note", exact: true })).toBeEnabled();
     await page.evaluate(() => window.scrollTo(0, 0));
     const refresh = page.getByRole("button", { name: "Refresh", exact: true });
     const header = page.getByRole("banner");
@@ -436,6 +447,7 @@ test("pull and keyboard refresh share a real pending interval and preserve an un
     await expect(refresh).toBeEnabled();
     await expect(note).toHaveValue("Keep this draft");
   } finally {
+    scripts.resolve();
     release();
     await fixture.dispose();
   }
@@ -533,6 +545,12 @@ test("offline Done needs an explicit retry and a focused Undo survives its norma
     await expect(undo).toBeVisible();
     expect(await count()).toBe(1);
     await undo.focus();
+    await expect(undo).toBeFocused();
+    // Returning to the window must not restart expiry under the keyboard.
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("blur"));
+      window.dispatchEvent(new Event("focus"));
+    });
     await page.clock.fastForward(10000);
     await expect(undo).toBeFocused();
     await page.keyboard.press("Enter");

@@ -20,6 +20,7 @@ test("Settings shortcuts save only confirmed choices, undo failed changes and ke
     await page.emulateMedia({ colorScheme: "light" });
     await db.query("UPDATE settings SET theme_mode='system',week_start=0 WHERE user_id=$1", [owner]);
     await page.goto("/settings");
+    await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
     const edit = page.getByRole("button", { name: "Edit display name" });
     await edit.press("Enter");
     const name = page.getByRole("textbox", { name: "Display name" });
